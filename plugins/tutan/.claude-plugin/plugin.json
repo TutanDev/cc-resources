@@ -1,0 +1,28 @@
+{
+  "name": "tutan",
+  "displayName": "Tutan",
+  "version": "0.1.0",
+  "description": "TutanDev's personal Claude Code skills and agents: prose that reads like a person wrote it, technical writing, turning repeated corrections into checks, end-to-end verification skills, Domain Modeling Made Functional in C#, and Löwy's Method for larger systems. Tools only: no hooks and no workflows, so each project decides when to use them.",
+  "author": {
+    "name": "TutanDev",
+    "url": "https://github.com/TutanDev"
+  },
+  "homepage": "https://github.com/TutanDev/cc-resources",
+  "repository": "https://github.com/TutanDev/cc-resources",
+  "license": "MIT",
+  "experimental": {
+    "evals": "tests/evals"
+  },
+  "keywords": [
+    "skills",
+    "writing-style",
+    "unslop",
+    "technical-writing",
+    "verification",
+    "domain-modeling-made-functional",
+    "lowy",
+    "architecture",
+    "csharp",
+    "unity"
+  ]
+}

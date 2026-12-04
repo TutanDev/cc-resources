@@ -3,174 +3,180 @@
 
 # cc-resources
 
-TutanDev's Claude Code plugin marketplace.
-It holds six plugins: two for designing C# and Unity code, one that runs multi-agent development workflows on them, one that proves the product works by driving it, one that enforces writing rules, and one that sets up a machine.
+TutanDev's personal Claude Code skills and agents, in one plugin: `tutan`.
 
-## Plugin Index
+It is a toolset, not a process.
+It ships skills and agents only: no hooks, no workflows and no rules held at the tool call.
+Nothing in it fires on its own except a skill the model picks by its description.
+Each project decides when its tools run, in its own `CLAUDE.md`, settings or hooks.
 
-| Plugin | What it does | Contents | Depends on |
-|---|---|---|---|
-| [`dmf`](plugins/dmf/README.md) | Domain Modeling Made Functional in C#: domain discovery, type-driven modeling, Result-based workflow pipelines, DTOs and persistence, with DMF and functional-style reviewers, and hooks that hold C# design, implementation and review to them | 5 skills, 2 agents, function hooks on C# writes, turn ends, the system prompt and `/code-review`, and a `/dmf-reviews` log of reviewer runs | Nothing |
-| [`lowy`](plugins/lowy/README.md) | Löwy's Method for larger systems: volatility-based decomposition, layered services, call chains, service wiring, verified multi-agent audits, and architecture fitness tests | 10 skills, 2 agents, 2 workflows | `dmf` |
-| [`devflow`](plugins/devflow/README.md) | Multi-agent development workflows on Löwy's Method and DMF: a feature plan format, and a plan review where one agent writes, blind Löwy, call-chain, DMF and delivery reviewers review, skeptics verify, a judge rules, and the writer revises, with a structure check held by hooks where agents read and write plans | 1 skill, 3 agents, 1 workflow, and function hooks on plan reads, writes and turn ends | `lowy` (and through it `dmf`) |
-| [`verification`](plugins/verification/README.md) | A project-local skill that drives the real app the way a user does and keeps the proof: launch, health check, drive, evidence, cleanup and a feature map, proven end to end before handover and kept in step with the app, with recipes for web, CLIs, services, .NET desktop apps with their own renderer, and Unity | 2 skills, 1 agent | Nothing |
-| [`house-rules`](plugins/house-rules/README.md) | Rules held at the tool call: no Claude attribution in commits or pull requests, no em dash, one sentence per line of Markdown, no file written from a heredoc, the `unslop` skill loaded before any Markdown write, changelog entries under the next-version heading alone, no version bumped until the person asks, and no generated file changed by hand; with the `unslop` and `technical-writing` skills, and `correct`, which turns repeated corrections into checks | 3 skills, and function hooks on tool calls, the system prompt, typed commands, subagent spawns, `/clear`, and the commit and pull request attribution text | Nothing |
-| [`workstation`](plugins/workstation/README.md) | The setup for every machine: installs and enables `context7` and `serena`, sets the cc-resources status line when user settings have none, and allows the reads and writes the cc-resources workflows need | A `SessionStart` hook and the status line script | `context7` and `serena` from `claude-plugins-official` |
-
-Each plugin's README lists its skills, agents and workflows, and how to call them.
-
-## How to Use This Marketplace
-
-### Add It
-
-Add the marketplace once per machine:
+## Install
 
 ```
 claude plugin marketplace add TutanDev/cc-resources
+claude plugin install tutan@cc-resources
 ```
 
-Inside a session, the same command is `/plugin marketplace add TutanDev/cc-resources`, and `/plugin` opens a menu for everything below.
+This installs it at user scope, for you in every repository.
+Inside a session, the same commands start with `/plugin`, and `/reload-plugins` loads a new install without a restart.
 
-### Install Plugins
+Skills and agents are namespaced under the plugin: type `/tutan:<skill>`, or describe what you want and Claude picks the skill.
 
-```
-claude plugin install <plugin>@cc-resources
-```
+To get a new version, run `claude plugin marketplace update cc-resources`, then `claude plugin update tutan@cc-resources`, and restart Claude Code.
+Installed copies stay on their version until `version` in `plugins/tutan/.claude-plugin/plugin.json` goes up.
 
-This installs the plugin at user scope, for you in every repository.
-Add `--scope project` to record it in the repository's `.claude/settings.json`, which turns it on for everyone who works there and nowhere else.
-Add `--scope local` to turn it on for you alone in that repository.
-A plugin's dependencies are installed and enabled with it, at the same scope.
-A new install loads at the next session start, or in the current session after `/reload-plugins`.
+## Skills
 
-### Choose a Scope
+### Writing
 
-Install each plugin at the scope its rules belong to.
-
-| Plugin | Scope | Why |
-|---|---|---|
-| `workstation` | User | It sets up the machine, and writes to your user settings anyway |
-| `house-rules` | User | Its rules are yours and follow you into every repository; at project scope they bind everyone who works there |
-| `verification` | User | It writes a `verify-<app>` skill into the project, and that skill works without the plugin |
-| `dmf`, `lowy`, `devflow` | Project | A codebase adopts the method, and they read that codebase's profile in `cc-docs/architecture.md`; at user scope, the `dmf` hooks hold every C# repository you open to the skills, whether it follows DMF or not |
-
-### Set Up a New Machine
-
-```
-claude plugin marketplace add anthropics/claude-plugins-official
-claude plugin marketplace add TutanDev/cc-resources
-claude plugin install workstation@cc-resources
-claude plugin install house-rules@cc-resources
-```
-
-The first command is only needed before the machine's first interactive Claude Code session, which adds the official marketplace by itself.
-Without it `workstation` fails to load, because its dependencies cannot be found.
-
-### Set Up a Repository
-
-From inside a C# repository that follows Domain Modeling Made Functional:
-
-```
-claude plugin install dmf@cc-resources --scope project
-```
-
-Install `lowy` instead when the repository also needs system-level architecture, or `devflow` for its planning workflows; each brings `dmf` with it.
-Commit `.claude/settings.json`, so the plugins are on for everyone who works in the repository.
-
-### Manage Installed Plugins
-
-| To | Run |
+| Skill | Role |
 |---|---|
-| See what is installed and whether it loaded | `claude plugin list` |
-| Install a plugin for one repository and everyone who works in it | `claude plugin install <plugin>@cc-resources --scope project` |
-| Get new versions | `claude plugin marketplace update cc-resources`, then `claude plugin update <plugin>@cc-resources` and restart Claude Code |
-| Get new versions at every startup | In a session, `/plugin`, then **Marketplaces**, `cc-resources`, **Enable auto-update**; it is off by default for any marketplace that is not Anthropic's |
-| Turn a plugin off without removing it | `claude plugin disable <plugin>@cc-resources` |
-| Remove a plugin and the dependencies nothing else needs | `claude plugin uninstall <plugin>@cc-resources --prune` |
-| Remove the marketplace | `claude plugin marketplace remove cc-resources`, which also uninstalls every plugin installed from it |
+| `unslop` | Cuts AI tells from prose a person reads and gives it a voice: numbered patterns from AI vocabulary and filler to mannered prose and over-compression, and a section on adding soul |
+| `technical-writing` | A layered standard for documentation, pull request descriptions and commit messages: Diátaxis modes, Google developer style sentences, Simplified Technical English instructions and Global English syntax |
+| `correct` | Finds the corrections you keep repeating in a project, groups them into classes, and fixes each class you pick at the highest level that works: architecture, types, a check whose error names the fix, a test, and docs last |
 
-## External Dependencies
+`unslop`'s rule numbers match those of the list it was ported from, so a removed rule leaves a gap.
+Three rules differ from that list:
 
-Everything a plugin needs beyond this repository, and who needs it.
+- Rule 14, against a colon in mid-sentence, is left out.
+- Rule 13 allows a plain hyphen with a space on each side where a dash reads best.
+- Rule 17 keeps the heading case a set of documents already uses.
 
-### Claude Code Features
+`correct` runs only when you type `/tutan:correct`.
+It reads the project's recent commits, reverts and review comments, and what you said to agents in the project's own transcripts, through `scripts/list-corrections.mjs`.
+It never reads another project's transcripts.
+It proposes the classes it found, with their evidence and the level it would fix each at, and changes nothing until you pick.
+Each check it adds must refuse a real past mistake before it counts as done.
 
-| Dependency | Needed by | Notes |
-|---|---|---|
-| Plugin dependencies | `lowy`, `devflow`, `workstation` | `workstation` depends on another marketplace, which `.claude-plugin/marketplace.json` allows under `allowCrossMarketplaceDependenciesOn` |
-| Function hooks | `house-rules`, `dmf` (and through it `lowy`), `devflow` | An early-access API; `house-rules` was written and tested on Claude Code 2.1.294 and its last four rules on 2.1.325, the `dmf` hooks on 2.1.314, their reviewer log on 2.1.317, and the `devflow` hooks on 2.1.325 |
-| The Workflow tool | `lowy`'s `arch-audit` and `design-check`, `devflow`'s `review-plan` | Where a plan has it off, add `"enableWorkflows": true` to settings; without it the routers and `devflow:plan-feature` run the same agents directly, without the verification pass |
-| Read and write permissions | The same workflows | Their background agents read the plugins' reference files and write plans and reports under `cc-docs/`, and cannot ask for approval: use auto mode, or allow `Read(~/.claude/plugins/**)` and `Edit(//**/cc-docs/**)` in `~/.claude/settings.json`, which `workstation` does for you |
+### Verification
 
-### Plugins and Marketplaces
-
-| Dependency | Needed by | Notes |
-|---|---|---|
-| `dmf@cc-resources` | `lowy`, `devflow` | Installed with `lowy` |
-| `lowy@cc-resources` | `devflow` | Installed with `devflow` |
-| The `claude-plugins-official` marketplace | `workstation` | Added by the first interactive session, or by `claude plugin marketplace add anthropics/claude-plugins-official` |
-| `context7@claude-plugins-official` | `workstation` | Installed with `workstation` |
-| `serena@claude-plugins-official` | `workstation` | Installed with `workstation` |
-
-### Tools and Services on the Machine
-
-| Dependency | Needed by | Notes |
-|---|---|---|
-| `bash` and `jq` | `workstation`'s hook and status line | On Windows, Git Bash; without `jq` the hook only warns |
-| `uv` (`uvx`), `git` and access to GitHub | `serena` | Its MCP server starts with `uvx --from git+https://github.com/oraios/serena serena start-mcp-server` |
-| Access to `mcp.context7.com` | `context7` | A hosted MCP server; Context7 may ask you to authenticate |
-| Node.js 18 or later | `house-rules`'s `correct`, and `devflow`'s plan check when its hooks are not running | Runs the plugins' scripts |
-| `git`, and `gh` for a project on GitHub | `house-rules`'s `correct` | Reads recent commits, reverts and review comments; without `gh` it reads the history alone |
-
-### In Your Project
-
-| Dependency | Needed by | Notes |
-|---|---|---|
-| A C# functional library | `dmf`, `lowy`, `devflow` | Examples use Tutan.Functional (`com.tutan.functional`); name yours in `cc-docs/architecture.md` and the skills translate to it |
-| Unity Test Framework (`com.unity.test-framework`) | `lowy`'s `fitness-tests` | The generated tests are EditMode NUnit tests |
-| Mono.Cecil (`com.unity.nuget.mono-cecil`) | `lowy`'s `fitness-tests` | The skill asks before adding it; 1.11.6 works with Unity 6.3; outside Unity, the `Mono.Cecil` NuGet package |
-| A Mermaid renderer | `lowy`'s `generate-diagram` and `call-chain-validator` | Optional: diagrams are written as Mermaid text, which GitHub renders |
-| A way to drive the app | `verification` | Playwright for a web UI, a pseudo-terminal for a TUI; a .NET app with its own renderer needs a command channel and a swapchain screenshot, and Unity a project copy or a player build; the generated skill names what is missing |
-
-### For Maintaining This Repository
-
-| Dependency | Used for |
+| Skill | Role |
 |---|---|
-| The Claude Code CLI | `claude plugin validate`, `claude plugin test` on `plugins/dmf`, `plugins/devflow` and `plugins/house-rules`, and `claude plugin eval` on a plugin's eval suite through `scripts/eval-plugin.sh` |
-| .NET 8 SDK or later | `dotnet test plugins/lowy/tests/fitness`, which restores Mono.Cecil 0.11.5, NUnit 4.6.1, NUnit3TestAdapter 6.3.0 and Microsoft.NET.Test.Sdk 18.10.1 from NuGet |
-| `bash`, `diff` and `jq` | `scripts/check-shared.sh` and `plugins/workstation/tests/setup-user-settings.test.sh` |
-| Node.js 18 or later | `node plugins/devflow/tests/review-plan.test.mjs`, `node plugins/devflow/tests/check-plan.test.mjs`, `node plugins/lowy/tests/workflows.test.mjs`, `node plugins/house-rules/tests/corrections.test.mjs`, and `node scripts/check-docs.mjs` and `node scripts/check-attribution.mjs` with their tests, which also need `git` |
-| TypeScript (`tsc`) | Optional: type-checking the function hooks with `tsc -p plugins/dmf`, `tsc -p plugins/devflow` and `tsc -p plugins/house-rules` |
-| GitHub Actions | CI on every push: the shared-contract check, the docs check and its tests, the `workstation` hook tests, the `devflow` and `lowy` workflow tests, the `devflow` plan structure check's tests and the `house-rules` transcript reader's tests on `ubuntu-latest`, and the LF checkout check on `windows-latest`; on every push and pull request, the attribution check of the commits it adds and of the pull request's body |
+| `create-verification-skill` | Interviews the repository, writes a project-local `verify-<app>` skill and seeds its feature map, then runs the skill's own steps once, end to end, before handing it over |
+| `maintain-verification-skill` | Reads every feature's source in parallel, drives every feature live, and ends clean, changed or blocked |
+
+The generated skill lives in the project, at `.claude/skills/verify-<app>/`, and needs no plugin to run:
+
+```
+.claude/skills/verify-<app>/
+├── SKILL.md          Proof status, then Launch, Doctor, Drive, Evidence, Cleanup, Helpers
+├── features/
+│   ├── README.md     Baseline, driving conventions, proof rules, entry contract, index
+│   └── <feature>.md  Sub-features, entry points, the drive recipe, gotchas
+└── scripts/          The helpers, growing into one small <app>-drive CLI
+```
+
+It counts as proven only once its own steps ran from launch to cleanup and the evidence survived, under `.verify/<run-id>/`.
+[`references/verify-skill.md`](plugins/tutan/references/verify-skill.md) is the contract, and [`references/drive-recipes.md`](plugins/tutan/references/drive-recipes.md) holds a recipe per surface: web UIs, .NET desktop apps with their own renderer, Unity, CLIs and TUIs, HTTP services, and libraries.
+Claude Code asks you to approve every write under `.claude/`, so run both skills in the foreground.
+
+### Domain Modeling Made Functional
+
+Scott Wlaschin's method in C#: discover the domain, model it with types that make illegal states unrepresentable, implement workflows as Result-based pipelines, and bridge them to serialization and persistence.
+Code is C# by default, following [`references/csharp-mapping.md`](plugins/tutan/references/csharp-mapping.md); ask for F# to get the book's notation.
+
+| Skill | Role |
+|---|---|
+| `dmf` | Entry point: routes to the phase skills, or runs the whole pipeline with checkpoints |
+| `domain-discovery` | Phase 1: events, commands, bounded contexts, workflows, glossary |
+| `domain-modeling` | Phase 4: constrained types, unions, lifecycle stages, workflow signatures |
+| `workflow-implementation` | Phase 6: composable pipelines, Result-based errors, dependency injection |
+| `serialization-persistence` | Phase 8: DTOs, domain mapping, persistence, versioning, CQRS |
+
+### Löwy's Method
+
+Juval Löwy's method for larger systems: volatility-based decomposition, layered services, Design Don'ts, call chains and service wiring.
+It interleaves with DMF in one 8-phase pipeline: Löwy draws the service boundaries, DMF models what lives inside them.
+
+| Skill | Role |
+|---|---|
+| `architecture-advisor` | Entry point: interleaves both methods across the 8 phases |
+| `lowys-method` | Löwy entry point: routes to the Löwy phase skills |
+| `list-volatilities` | Phase 2: core use cases, axes of volatility, candidate services |
+| `classify-structure` | Phase 3: layers, naming, Design Don'ts, ratios |
+| `validate-use-cases` | Phase 5: call chains for every core use case |
+| `wire-services` | Phase 7: direct, queued, pub/sub, or Message Bus |
+| `generate-diagram` | Mermaid layer, call chain, and sequence diagrams |
+| `system-decomposer` | Composite: the full Löwy pipeline with checkpoints |
+| `arch-reviewer` | Composite: interactive review of existing code or a design, with a scorecard |
+| `arch-audit` | Composite: the four reviewer agents in parallel per subsystem, every finding checked against the code by a fresh agent, one ranked report |
+| `design-check` | Composite: a design directory checked before it is built: call chains, Design Don'ts, a change simulation per volatility axis, the domain model, staleness |
+| `fitness-tests` | Generates Unity EditMode tests that fail on new violations of the mechanical Löwy rules |
+
+## Agents
+
+Read-only agents that run in their own context.
+The skills delegate to them, or you can ask for one.
+
+| Agent | Role |
+|---|---|
+| `tutan:dmf-reviewer` | Domain types, illegal states, workflows, error unions, DTOs and versioning |
+| `tutan:fp-reviewer` | Function-level functional style (guidelines G01-G12), with Unity hot-path exceptions |
+| `tutan:lowy-reviewer` | Service inventory from the code, layers, naming, the 12 Design Don'ts, closed architecture, ratios, smells |
+| `tutan:call-chain-validator` | Each use case traced hop by hop through a design or the code, with a verdict per chain |
+| `tutan:feature-reader` | Explains one feature from the source, cites where its feature file drifted, and returns one recipe to drive it |
+
+The four reviewers report findings in the shape of [`references/review-findings.md`](plugins/tutan/references/review-findings.md), with `file:line` evidence and a proof level.
+
+## Design Documents
+
+The DMF and Löwy skills write to `cc-docs/` at the project root.
+Each phase writes a numbered file to `cc-docs/design/<topic>/`, and later phases read the earlier ones:
+
+```
+01-domain-discovery.md       Phase 1: Understand the domain (DMF)
+02-volatilities.md           Phase 2: Decompose by volatility (Löwy)
+03-layered-architecture.md   Phase 3: Classify into layers (Löwy)
+04-domain-model.md           Phase 4: Model types per service (DMF)
+05-call-chains.md            Phase 5: Validate with call chains (Löwy)
+06-workflow-pipelines.md     Phase 6: Implement workflows (DMF)
+07-service-wiring.md         Phase 7: Wire inter-service communication (Löwy)
+08-serialization-bridge.md   Phase 8: Bridge to infrastructure (DMF)
+```
+
+Run only the phases you need: a skipped phase leaves a gap, and the entry points flag a file as stale when one of its inputs changed after it.
+Reviews go to `cc-docs/reviews/`.
+[`references/design-directory.md`](plugins/tutan/references/design-directory.md) defines the directory, and [`references/artifact-pipeline.md`](plugins/tutan/references/artifact-pipeline.md) which file feeds which.
+
+`cc-docs/architecture.md` is the project profile: how the methods map onto that codebase, its approved deviations and its known debt.
+Every DMF and Löwy skill and agent reads it first, and [`references/project-profile.md`](plugins/tutan/references/project-profile.md) is its contract.
+The fitness tests use the same deviations and debt as their baseline.
+
+## What the Skills Need
+
+| Need | For | Notes |
+|---|---|---|
+| Node.js 18 or later | `correct` | Runs its transcript reader |
+| `git`, and `gh` for a project on GitHub | `correct` | Reads recent commits, reverts and review comments; without `gh` it reads the history alone |
+| A C# functional library | The DMF and Löwy skills | Examples use Tutan.Functional (`com.tutan.functional`); name yours in `cc-docs/architecture.md` and the skills translate to it |
+| Unity Test Framework (`com.unity.test-framework`) | `fitness-tests` | The generated tests are EditMode NUnit tests |
+| Mono.Cecil (`com.unity.nuget.mono-cecil`) | `fitness-tests` | The skill asks before adding it; 1.11.6 works with Unity 6.3; outside Unity, the `Mono.Cecil` NuGet package |
+| A Mermaid renderer | `generate-diagram`, `tutan:call-chain-validator` | Optional: diagrams are Mermaid text, which GitHub renders |
+| A way to drive the app | The verification skills | Playwright for a web UI, a pseudo-terminal for a TUI; a .NET app with its own renderer needs a command channel and a swapchain screenshot, and Unity a project copy or a player build; the generated skill names what is missing |
+
+## Layout
+
+```
+plugins/tutan/
+├── .claude-plugin/plugin.json
+├── skills/          One folder per skill, with its own references and templates
+├── agents/          Read-only agents
+├── references/      What several skills share: the DMF and Löwy contracts and rules, and the verification contract
+├── scripts/         The transcript reader correct runs
+├── tests/           The transcript reader's tests, the fitness analyzer's tests, and the DMF eval suite
+└── NOTICE           The MIT notice for the text adapted from pstack
+```
 
 ## Maintaining
 
-- `dmf`, `lowy` and `devflow` carry identical copies of three contracts: `project-profile.md`, `review-findings.md` and `design-directory.md`, under `plugins/<name>/references/`.
-  An installed plugin cannot read another plugin's files, so edit one copy, copy it to the other two plugins, and run `bash scripts/check-shared.sh`; CI runs the same check on every push.
-- Run `claude plugin validate .` and `claude plugin validate plugins/<name>` before pushing.
-- Run `claude plugin test plugins/dmf`, `claude plugin test plugins/devflow` or `claude plugin test plugins/house-rules` after changing that plugin's hooks.
-- Run `bash plugins/workstation/tests/setup-user-settings.test.sh` after changing the `workstation` hook; CI runs it on every push.
-- Run `node plugins/devflow/tests/review-plan.test.mjs` after changing a `devflow` workflow, and `node plugins/lowy/tests/workflows.test.mjs` after changing a `lowy` one; CI runs both on every push.
-- Run `node plugins/devflow/tests/check-plan.test.mjs` after changing the `devflow` plan contract, its template or its structure check; CI runs it on every push.
-- Run `node plugins/house-rules/tests/corrections.test.mjs` after changing `plugins/house-rules/scripts/`, the transcript reader that `correct` runs; CI runs it on every push.
-- Run `dotnet test plugins/lowy/tests/fitness` after changing anything under `plugins/lowy/skills/fitness-tests/templates/`.
-- Run `bash scripts/eval-plugin.sh <plugin>` after changing a skill of a plugin with an eval suite under `tests/evals/`, which only `dmf` has so far, and compare its scores with a run on `main`.
-  Each case runs with the plugin and without it, a judge model scores what the agent wrote against a rubric the agent never sees, and the agent's transcript shows whether it loaded the skill.
-  It calls a model for every run, so CI does not run it; [`plugins/dmf/README.md`](plugins/dmf/README.md#evals) says what a run costs and what it measures.
-- The status line script lives in `plugins/workstation/statusline-command.sh`, since an installed plugin can only ship files from its own folder.
-- A dependency on a plugin from another marketplace needs that marketplace listed under `allowCrossMarketplaceDependenciesOn` in `.claude-plugin/marketplace.json`.
-- A plugin's users receive a change when its `version` in `.claude-plugin/plugin.json` goes up.
-  It goes up when the maintainer releases, not with each change, and `house-rules` refuses an agent's bump until the maintainer asks for one.
-- Commits and pull requests carry no Claude attribution.
-  The project's `.claude/settings.json` turns Claude Code's own off for every session here, and CI fails a push or pull request that adds a commit, or a body, holding a `Co-Authored-By` trailer naming Claude or Anthropic, a "Generated with Claude Code" line or a `Claude-Session:` link.
-  It judges only the commits a push or pull request adds, so the history from before the check stays as it is.
-  Run `node scripts/check-attribution.mjs origin/main..HEAD` before pushing, and `node scripts/check-attribution.test.mjs` after changing the check.
-- Run `node scripts/check-docs.mjs` after adding, renaming or removing a skill, agent, workflow, hook, dependency, reference file or plugin; CI runs it on every push.
-  It fails when the docs drift from the tree: the plugin count, the [Plugin Index](#plugin-index) counts, hooks and dependencies, the [External Dependencies](#external-dependencies) rows the tree decides, a plugin README's Skills, Agents and Workflows tables, its Layout or a path it names, the marketplace entries, a relative link or anchor, a `<plugin>:<name>` name, or a `${CLAUDE_PLUGIN_ROOT}` path.
-- Keep the rest of the Plugin Index and External Dependencies in step by hand: what each plugin does, and what each tool, service and project dependency is for.
-- Run `node scripts/check-docs.test.mjs` after changing the docs check.
+- Run `claude plugin validate .` and `claude plugin validate plugins/tutan` before pushing.
+- Run `node plugins/tutan/tests/corrections.test.mjs` after changing `plugins/tutan/scripts/`.
+- Run `dotnet test plugins/tutan/tests/fitness` after changing anything under `plugins/tutan/skills/fitness-tests/templates/`; it needs the .NET 8 SDK or later.
+- Run `bash scripts/eval-plugin.sh` after changing a DMF skill, and compare its scores with a run on `main`; [`tests/evals/README.md`](plugins/tutan/tests/evals/README.md) says what it measures and costs.
+- CI runs the transcript reader's and the fitness analyzer's tests on every push, and checks that every file checks out with LF on Windows.
+- To try a change live, load the folder for one session with `claude --plugin-dir plugins/tutan`.
 
 ## License
 
-The plugins are under the [MIT License](LICENSE).
-`house-rules` and `verification` adapt text from pstack, by Lauren Tan, under the MIT License too, and each one's `NOTICE` says which.
+The plugin is under the [MIT License](LICENSE).
+`unslop`, `technical-writing`, `correct` and the verification skills adapt text from [pstack](https://github.com/cursor/plugins/tree/bf0c7cd80a/pstack), by Lauren Tan, under the MIT License too, and [`NOTICE`](plugins/tutan/NOTICE) says which.
