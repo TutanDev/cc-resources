@@ -13,7 +13,7 @@
     {
       "name": "tutan-v2",
       "source": "./plugins/tutan-v2",
-      "description": "TutanDev's domain skills, version 2: domain discovery into GLOSSARY.md, WORKFLOWS.md, QUESTIONS.md and ADRs, and domain implementation as types and pure workflows in any typed language."
+      "description": "TutanDev's domain and system design skills, version 2: domain discovery into GLOSSARY.md, WORKFLOWS.md, QUESTIONS.md and ADRs, domain implementation as types and pure workflows in any typed language, volatility-based decomposition into layers, thin disposable clients, resource access and utilities."
     }
   ]
 }

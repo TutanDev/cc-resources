@@ -1,6 +1,6 @@
 ---
 name: domain-implementation
-description: "Implements a domain in code through the type system, in any typed language: constrained types with smart constructors, unions that make illegal states unrepresentable, one type per lifecycle stage, errors as values, every way a workflow ends as a named outcome, and workflows as pure functions with explicit dependencies. Reads GLOSSARY.md and WORKFLOWS.md when the project has them and names every type after them. Use when writing or refactoring domain types, entities, value objects or aggregates, implementing a business workflow, use case or command handler, or fixing a type that lets an impossible state through. Not for documenting the domain (tutan-v2:domain-discovery) or for DTOs and persistence."
+description: "Implements a domain in code through the type system, in any typed language: constrained types with smart constructors, unions that make illegal states unrepresentable, one type per lifecycle stage, errors as values, every way a workflow ends as a named outcome, and workflows as pure functions with explicit dependencies. Reads GLOSSARY.md and WORKFLOWS.md when the project has them and names every type after them. Use when writing or refactoring domain types, entities, value objects or aggregates, implementing a business workflow, use case or command handler, or fixing a type that lets an impossible state through. Not for documenting the domain (tutan-v2:domain-discovery), for DTOs, persistence and outside services (tutan-v2:resource-access), or for UIs and other clients (tutan-v2:client-implementation)."
 ---
 
 # Domain Implementation
@@ -13,6 +13,7 @@ A comment that states a rule, or a test that feeds in a shape the domain forbids
 
 Pay for the extra types in the domain core only.
 Code at the edges, such as UI, serialization, engine callbacks and framework glue, keeps the platform's own types and converts at the boundary.
+Those edges are clients, which `tutan-v2:client-implementation` builds, and resource access, which `tutan-v2:resource-access` builds.
 
 The examples are Rust-like pseudocode, where `private` marks a type that only its `create` builds.
 Write real code the way the project already does: its `CLAUDE.md`, its architecture notes, its functional library and its domain code win over the defaults here.
@@ -183,6 +184,7 @@ Each step makes one stage change, and the workflow only composes the steps.
 - When a workflow needs a new kind of dependency, such as a new outside service, add its function type and its adapter in one change, and the workflow in the next.
   A new capability and a new feature in the same change hide which one caused a failure.
 
+  `tutan-v2:resource-access` builds the adapter.
 ## Parse the Raw Input First
 
 A workflow's input arrives raw: a form, a request or a message with strings and nullable fields.

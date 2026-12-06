@@ -27,8 +27,8 @@ Installed copies stay on their version until `version` in `plugins/tutan/.claude
 
 ## tutan-v2
 
-A second plugin in the same marketplace holds the next version of the domain skills.
-It has no pipeline: the domain docs are the only interface between its two skills, so each one runs alone.
+A second plugin in the same marketplace holds the next version of the domain and system design skills.
+It has no pipeline: the docs are the only interface between its skills, so each one runs alone.
 
 ```
 claude plugin install tutan-v2@cc-resources
@@ -38,9 +38,16 @@ claude plugin install tutan-v2@cc-resources
 |---|---|
 | `domain-discovery` | Documents a domain with the user in `GLOSSARY.md`, `WORKFLOWS.md`, `QUESTIONS.md` and ADRs, and challenges vague terms as the conversation goes |
 | `domain-implementation` | Turns those docs into constrained types, unions, outcome unions and pure workflows in any typed language, and lists where each language's compiler stops checking |
+| `system-decomposition` | Splits a system by what will change, with evidence for each volatility, places every component in a layer, keeps the calls flowing down, and records the map in `ARCHITECTURE.md` |
+| `client-implementation` | Builds clients that only send commands, read state, listen to events and render every outcome, so each one can be thrown away and rebuilt |
+| `resource-access` | Builds the adapters between the core and its resources: atomic business verbs, DTOs and stored versions behind the contract, and resource failures as domain cases |
+| `utilities` | Keeps cross-cutting infrastructure in a layer that any code may call, and domain code out of `Utils` and `Helpers` |
 
-With both plugins installed, `tutan:domain-discovery` and `tutan-v2:domain-discovery` answer the same requests.
-Install one or the other until version 2 replaces the DMF skills.
+The system design skills keep the ideas of Juval Löwy's *Righting Software* that pay in most systems: volatility-based decomposition, the layers, the call rules and the message as the application.
+They leave out the service counts, the ratios and the numbered design documents.
+
+With both plugins installed, `tutan:domain-discovery` and `tutan-v2:domain-discovery` answer the same requests, and so do the Löwy skills of `tutan` and the system design skills of `tutan-v2`.
+Install one or the other until version 2 replaces the DMF and Löwy skills.
 [`plugins/tutan-v2/NOTICE`](plugins/tutan-v2/NOTICE) credits the text adapted from Matt Pocock's skills.
 
 ## Skills
