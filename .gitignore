@@ -8,3 +8,9 @@ TestResults/
 
 # A plugin's eval runs write their results and reports beside its cases.
 plugins/*/tests/evals/results/
+
+# Devo's folder for this workspace: its mod list, look, agent guides, logs and session files.
+/.devo/
+
+# Visual Studio's own per-user state, such as open documents and its solution cache.
+/.vs/
