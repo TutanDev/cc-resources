@@ -39,8 +39,8 @@ SOFTWARE.
 
 The tutan-v2 plugin also adapts text from pstack, by Lauren Tan, at
 https://github.com/cursor/plugins/tree/bf0c7cd80a/pstack (version 0.15.42),
-which is distributed under the MIT License below. These files are copies of
-the same files in the tutan plugin.
+which is distributed under the MIT License below. These files started as
+copies of the same files in the tutan plugin.
 
 - skills/create-verification-skill/SKILL.md and references/verify-skill.md
   adapt pstack/skills/create-verification-skill/SKILL.md.
@@ -50,8 +50,10 @@ the same files in the tutan plugin.
   references/feature-map-example/ adapt
   pstack/skills/create-verification-skill/references/feature-map-example/.
 
-New here: the drive recipes, the Atlas example and the Claude Code specifics
-of the verification skills.
+New here: the drive recipes, the Atlas example, the Claude Code specifics of
+the verification skills, and the links to the other tutan-v2 skills: a
+program's own CLI as the harness, and WORKFLOWS.md and ARCHITECTURE.md as
+sources for the feature map.
 
 MIT License
 

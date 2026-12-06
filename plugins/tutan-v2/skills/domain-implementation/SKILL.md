@@ -24,6 +24,7 @@ Write real code the way the project already does: its `CLAUDE.md`, its architect
 Look for `GLOSSARY.md`, `WORKFLOWS.md`, `QUESTIONS.md` and `docs/adr/`, at the root or in the context folders that `CONTEXT-MAP.md` (or an older `GLOSSARY-MAP.md`) lists.
 When they exist, they are the specification: read the glossary entries and the workflow entry that the task touches before you write a type.
 When they do not exist, take the domain from the request and the code, and use the user's words for names.
+Read `ARCHITECTURE.md` too when it exists: it names the workflow module the workflow belongs in, and the decisions and resource access it may call.
 
 When the code needs a term, a rule or a constraint that the docs do not have, or when the code and the docs disagree, ask the user instead of deciding it in code.
 Recording the answer in the docs is the job of `tutan-v2:domain-discovery`: load it beside this skill when the docs must change.

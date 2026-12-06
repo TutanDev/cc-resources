@@ -12,18 +12,21 @@ For the code, the client is the layer that changes most, so keep it trivial: it 
 The two goals help each other.
 A client can show every ending well because the core names every ending, and it can stay trivial because the core decides everything.
 
+Read `ARCHITECTURE.md` when it exists: it lists the clients, the queries each workflow module answers, and, in a liquid program, the catalog and the mod contract.
+
 ## The Message Is the Application
 
 The system is the set of messages it accepts and emits:
 
 - **Commands** ask for a change, one per intent: Place Order, Rename Restaurant.
   The core can refuse a command.
-  `WORKFLOWS.md` is the catalog of commands, one entry each.
+  `WORKFLOWS.md` specifies each one, with its rules and every way it ends.
 - **Events** state that something changed, in the past tense: Order Placed.
   Only the core produces them, as each workflow's **Emits** lists.
 - **Queries** read the current state and change nothing.
-  A workflow module answers them.
+  A workflow module answers them, and `ARCHITECTURE.md` lists them under the module.
 
+The commands and the queries are the catalog: every message the dispatcher accepts.
 A client knows these messages and their shapes, and nothing behind them.
 It never names a workflow module, a decision, a resource access or a table.
 The core can split or merge its modules and every client keeps working.
@@ -58,8 +61,9 @@ The idea comes from Juval Löwy's *Righting Software*, where the message bus mak
 - **Parses with the core's own parser.**
   To flag a bad field before sending, call the same `create` that the core uses.
   Never write a second copy of the rule: a copied pattern drifts, and the two copies disagree in production.
-- **Keeps view state only**: a draft, a selection, a scroll position, an open tab, a drag in progress.
+- **Keeps view state only**: a draft, a scroll position, a hover, a drag in progress.
   State that must survive closing the client belongs to the core.
+  In a program that people and agents operate over time, the layout, the open tabs, the focus and the selection are state too: commands change them, so that a script and an agent can read and set them, as `tutan-v2:liquid-software` says.
 - **Asks the person, because the core never does.**
   A command with missing input refuses, and names the missing fields.
   The client decides what to do next: show a form, use a default the person chose, or fail, as a CLI or an agent tool does.
@@ -88,6 +92,7 @@ Move the behavior into a workflow, then delete it from the client.
 
 - Build a scripted client beside the first UI: a CLI, or a test harness that sends commands.
   It proves that the catalog is complete, and it is how an agent drives the system.
+  In a program that people and agents operate over time, that scripted client is the program's own CLI (`tutan-v2:liquid-software`, L7), and a `verify-<app>` skill drives the program through it.
 - Test rules through commands, with no client at all.
   Test a client by what it shows: for each outcome and each refusal, the view shows the right thing.
 

@@ -18,8 +18,9 @@ Answer these from the code, its scripts and its docs, and ask the person only wh
 
 - **Surface:** what a user touches: a web UI, a desktop app, a game, a CLI or TUI, an HTTP API, a library.
   Pick the primary one, and note the others.
+  `ARCHITECTURE.md`, when the project keeps one, lists the clients.
 - **Run:** how the app starts locally, from the repository's own documented commands (scripts, `README.md`, `CLAUDE.md`), and the ports, environment, seed data and auth it needs.
-- **Drive:** how an agent can act on it: an existing harness first (Playwright specs, a debug port, an editor bridge, a command channel), then a recipe from `${CLAUDE_PLUGIN_ROOT}/references/drive-recipes.md`.
+- **Drive:** how an agent can act on it: an existing harness first (the app's own CLI that runs its commands, Playwright specs, a debug port, an editor bridge, a command channel), then a recipe from `${CLAUDE_PLUGIN_ROOT}/references/drive-recipes.md`.
 - **Observe:** what evidence it can give: screenshots, accessibility snapshots, terminal transcripts, response bodies, logs, exit codes, stored state.
 - **Isolate:** whether two instances can run side by side: ports, data directories, profiles, project locks.
 
@@ -38,6 +39,7 @@ When evidence goes under `.verify/` and git does not ignore it yet, add `.verify
 ## 3. Seed the Feature Map
 
 In the skill's folder, write `features/README.md` and one file per user-facing feature, the top three to five to start, found in the menus, commands, routes or docs.
+`WORKFLOWS.md` and the app's generated command list, when it has them, name what a user can do.
 Follow the shape in `${CLAUDE_PLUGIN_ROOT}/references/feature-map-example/`, and copy the example README's Feature entry contract into the README with your harness's name in it, so the map stands without this plugin.
 
 ## 4. Prove It

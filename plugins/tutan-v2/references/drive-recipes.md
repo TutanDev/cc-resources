@@ -1,7 +1,7 @@
 # Drive Recipes
 
 How to launch, drive, capture and clean up, per surface, for when the repository has no harness of its own.
-A harness the repository already has (Playwright specs, an expect script, a debug port, an editor bridge) always comes first.
+A harness the repository already has (the app's own CLI, Playwright specs, an expect script, a debug port, an editor bridge) always comes first.
 Where a stack has no way in, the driver is the repository's own work: the generated skill names what it needs and stays `Not proven` until it exists.
 
 On every surface:
@@ -15,6 +15,20 @@ On every surface:
 - In Git Bash, an argument to a native program that starts with `/` is rewritten into a Windows path: `/health` reaches the program as `C:/Program Files/Git/health`.
   Write routes without the leading slash, or set `MSYS_NO_PATHCONV=1` for the call.
 
+## A Program That Ships Its Own CLI
+
+A program built the way `tutan-v2:liquid-software` describes ships a CLI that reaches the running program: `<app> commands`, `<app> do <command>`, `<app> status` and `<app> shot`.
+That CLI is the harness.
+A command in its catalog is the same entry that a key, a menu or a button runs, so a drive through `do` takes the user's path.
+
+- **Drive:** `<app> do`, with the arguments that `<app> commands` lists for each command.
+  A feature that only a gesture reaches, such as a drag, falls back to the recipe for its surface below.
+- **Ready and doctor:** poll `<app> status` until it answers.
+  Doctor also needs the build and the process id: when `status` does not report them, take them as the recipe for the surface says.
+- **Evidence:** the JSON that `do` and `status` print, and `<app> shot <file.png>` for what the program draws, each opened and compared with the expected result.
+- **Isolate:** a data directory and a channel name per run, when the program accepts them.
+  When it accepts neither, it cannot run beside the person's own instance, and the skill says so.
+
 ## Web UI
 
 - **Drive:** Playwright, from the repository's own specs and config when it has them, with locators by role and accessible name.
@@ -26,7 +40,8 @@ On every surface:
 
 For an app that draws with Vulkan, Direct3D or OpenGL.
 What it draws has no accessibility tree, so neither UI Automation nor screen coordinates reach it reliably.
-The app needs a driver of its own, compiled in for verification and off unless a flag turns it on:
+The app needs a driver of its own, compiled in for verification and off unless a flag turns it on.
+When agents should drive the app in daily use too, build the channel as the app's own CLI instead, and the recipe above applies:
 
 - **Command channel:** started by a flag such as `--drive <channel>`, on a named pipe or a localhost port, one JSON object per line each way.
   A command runs through the app's own command registry, the same entry a menu item or a shortcut runs, so a drive takes the user's path.

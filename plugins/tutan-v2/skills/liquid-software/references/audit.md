@@ -34,7 +34,7 @@ Adapt them to the program's language and framework.
 | L7 Driven from outside | A listener the program opens; a CLI that reaches the running program; a command list, a status and a screenshot of the UI | `listen(`, `createServer`, `NamedPipeServerStream`, `net.`, `stdin`, `--run`, `screenshot`, `capture` |
 | L8 Files applied live | Config read once at start; watched files; config written back over a hand edit; defaults in code | `readFileSync`, `File.ReadAllText`, `watch(`, `FileSystemWatcher`, `chokidar`, enums for themes, key tables in code |
 | L9 Change is safe | What happens when a config file or a mod does not read; where errors go; a check; an escape key; an agent's scope | `catch` near `JSON.parse` or a deserializer; `return defaults`; `console.warn`; `.error` files |
-| L10 Describes itself | Hand-written command tables; generated guides | Command names in `.md` files, compared with the catalog |
+| L10 Describes itself | Hand-written command tables; generated guides; a `WORKFLOWS.md` whose commands differ from the catalog's | Command names in `.md` files, compared with the catalog |
 | L11 State outlives the window | What owns long-lived work; what the window's close does | `window-all-closed`, `OnApplicationQuit`, `Dispose`, a kill of child processes on close |
 
 For L10, compare the hand-written table with the catalog, and list each command that one has and the other lacks.
@@ -56,7 +56,7 @@ Write the gap in one sentence, in the program's own names.
 ## 4. Find the Decisions Behind the Gaps
 
 Some gaps are choices that someone made on purpose.
-Look for ADRs, plan documents and comments that justify the code at a gap.
+Look for ADRs, the **Deviations** of `ARCHITECTURE.md`, plan documents and comments that justify the code at a gap.
 A gap that a recorded decision made goes under "Decisions this audit reopens", with the decision's own words, not under the plan as a fix.
 Closing it is a new decision, and the user makes it.
 

@@ -36,6 +36,7 @@ End with exactly one, and say which:
    Merge overlapping recipes into as few app states as you can.
    Spot-check the drift they cite, without re-proving what they found clean.
    Read the history since the proof status's date (`git log --since`) for user-facing surfaces the map misses, and call one missing only with the source path that adds it.
+   When the app lists its own commands, or the project keeps a `WORKFLOWS.md`, compare those commands with the map too.
 4. **Live pass:** required even when the source looks clean.
    You do all the driving, by the skill's own launch model: one long-lived instance driven in series for a server or a UI, a fresh isolated process per drive for a short-lived CLI.
    Drive every feature at least once, open every screenshot, saved response and transcript, and hold three rules whatever fails:

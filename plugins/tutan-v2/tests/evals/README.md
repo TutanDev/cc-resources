@@ -133,5 +133,8 @@ The design and feature cases then ran on Opus, two runs per arm.
 - One design failed `one-command-catalog` because its tray menu's Quit and its escape key changed state with no command.
   The skill now says that the program's lifecycle and the escape key are commands too.
 - Neither of the last two changes has been run yet.
+- Since then, the skill records a design in `ARCHITECTURE.md`'s sections, or in the file the user names, calls a read-only entry a query, and tells the agent to load `tutan-v2:system-decomposition` beside it for a new program.
+  A design run may now load both skills.
+  This change has not been run yet either.
 - The audit cost $17.03 ($9.22 for the agents and $7.81 for the judge), `pinned-tasks` on Opus $18.57, and `dev-servers-design` on Opus $8.66.
   The Sonnet runs of those two cases, where the skill never loaded, cost $25.53 more for the agents.

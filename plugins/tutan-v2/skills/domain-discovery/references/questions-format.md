@@ -21,7 +21,7 @@ Last ID: Q7
 - One entry per question, with:
   - an ID, `Q` and a number, never reused;
   - the question, using glossary terms in bold;
-  - **Blocks**: the workflow, rule, step or shape that cannot be finished without the answer;
+  - **Blocks**: the workflow, rule, step, shape or component that cannot be finished without the answer;
   - **Ask**: who can answer, when the user said so.
 - Write the ID where the question blocks, in `WORKFLOWS.md` or in an ADR draft: `decimal from 0.05 to ? (Q3)`.
 - Raise `Last ID` with each new question.

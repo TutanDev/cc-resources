@@ -42,11 +42,40 @@ claude plugin install tutan-v2@cc-resources
 | `client-implementation` | Builds clients that only send commands, read state, listen to events and render every outcome, so each one can be thrown away and rebuilt |
 | `resource-access` | Builds the adapters between the core and its resources: atomic business verbs, DTOs and stored versions behind the contract, and resource failures as domain cases |
 | `utilities` | Keeps cross-cutting infrastructure in a layer that any code may call, and domain code out of `Utils` and `Helpers` |
-| `liquid-software` | Shapes programs that people and agents reshape while they run: the shipped defaults are mods on the public API, and every change of state is a command in one catalog that a CLI and MCP tools reach. Eleven principles, L1 to L11, applied to a design, a new feature or an audit, and proven by four tests: agent, clone, break and replay |
+| `liquid-software` | Shapes programs that people and agents reshape while they run: the shipped defaults are mods on the public API, and every change of state is a command in one catalog that a CLI and MCP tools reach. Eleven principles, L1 to L11, applied to a design, a new feature or an audit, recorded in `ARCHITECTURE.md` beside the layers, and proven by four tests: agent, clone, break and replay |
 | `create-verification-skill` | Writes a project-local `verify-<app>` skill and seeds its feature map, then runs the skill's own steps once, end to end, before handing it over |
 | `maintain-verification-skill` | Reads every feature's source in parallel with the `tutan-v2:feature-reader` agent, drives every feature live, and ends clean, changed or blocked |
 
-The verification skills, the `feature-reader` agent and the files in `plugins/tutan-v2/references/` are copies of those in `tutan`, and [Verification](#verification) describes them.
+The verification skills, the `feature-reader` agent and the files in `plugins/tutan-v2/references/` started as copies of those in `tutan`, and [Verification](#verification) describes them.
+The `tutan-v2` copies also drive a program through its own CLI when it ships one, and read `WORKFLOWS.md` and `ARCHITECTURE.md` for the features to map.
+
+### How the Skills Fit
+
+The skills hand work to each other through files in the project.
+Each skill reads the files that the others wrote:
+
+| File | Written by | Read by |
+|---|---|---|
+| `GLOSSARY.md`, `WORKFLOWS.md`, `QUESTIONS.md`, `docs/adr/` | `domain-discovery` | Every other skill |
+| `ARCHITECTURE.md` | `system-decomposition`, and `liquid-software` for its own sections | `domain-implementation`, `client-implementation`, `resource-access`, `utilities`, `liquid-software`, `create-verification-skill` |
+| `.claude/skills/verify-<app>/` | `create-verification-skill`, `maintain-verification-skill` | Any task that must prove a change in the running app |
+
+A new system takes the skills in this order, and skips what it does not need:
+
+1. `domain-discovery` writes down the domain: its terms, every command it accepts with the rules and the outcomes, and the open questions.
+2. `system-decomposition` splits the system by what will change, and places each component in a layer.
+   For a program that people and agents operate over time, `liquid-software` adds the kernel, the mods and the one command catalog to the same map.
+3. `domain-implementation` builds the core: the types and the workflows.
+   `resource-access`, `utilities` and `client-implementation` build the layers around it.
+4. `create-verification-skill` writes a skill that drives the running app and keeps the proof, and `maintain-verification-skill` keeps it true.
+
+Three rules run through every skill, so that each skill applies them alone:
+
+- Every change of state is a command, and the command keeps one name in `WORKFLOWS.md`, the code, the catalog and every client.
+- No workflow and no command waits for a person: it ends in an outcome that asks, and the answer arrives as the next command.
+- A choice made without the user is recorded in `QUESTIONS.md`, marked `Assumed:`.
+
+### Sources, and the tutan Plugin
 
 The system design skills keep the ideas of Juval Löwy's *Righting Software* that pay in most systems: volatility-based decomposition, the layers, the call rules and the message as the application.
 They leave out the service counts, the ratios and the numbered design documents.
@@ -209,12 +238,13 @@ plugins/tutan/
 - Run `node scripts/trigger-rate.mjs plugins/tutan-v2/tests/triggers/liquid-software.json` after changing `liquid-software`'s description, to see how often it loads.
 - Both run real sessions on your Claude subscription, and a full run of the `liquid-software` cases costs tens of dollars.
 - CI runs the transcript reader's and the fitness analyzer's tests on every push, and checks that every file checks out with LF on Windows.
-- The verification files are in both plugins: change both copies in the same commit.
-  The copies differ only in the plugin name, and in where `create-verification-skill` looks for the run commands: `cc-docs/architecture.md` in `tutan`, `CLAUDE.md` in `tutan-v2`.
+- The verification files are in both plugins: when a change applies to both copies, change both in the same commit.
+  The copies differ in the plugin name, and in where `create-verification-skill` looks for the run commands: `cc-docs/architecture.md` in `tutan`, `CLAUDE.md` in `tutan-v2`.
+  The `tutan-v2` copies also link to the other `tutan-v2` skills: they drive a program through its own CLI, and read `WORKFLOWS.md` and `ARCHITECTURE.md` for the features to map.
 - To try a change live, load the folder for one session with `claude --plugin-dir plugins/tutan`.
 
 ## License
 
 The plugin is under the [MIT License](LICENSE).
 `unslop`, `technical-writing`, `correct` and the verification skills adapt text from [pstack](https://github.com/cursor/plugins/tree/bf0c7cd80a/pstack), by Lauren Tan, under the MIT License too, and [`NOTICE`](plugins/tutan/NOTICE) says which.
-The verification skills of `tutan-v2` are copies of those, and [`plugins/tutan-v2/NOTICE`](plugins/tutan-v2/NOTICE) credits pstack for them.
+The verification skills of `tutan-v2` started as copies of those, and [`plugins/tutan-v2/NOTICE`](plugins/tutan-v2/NOTICE) credits pstack for them.

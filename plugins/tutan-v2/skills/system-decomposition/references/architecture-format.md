@@ -98,7 +98,13 @@ Core workflows: Place Order, Fulfil Order.
     The code changes only the casing: Record Placed Order becomes `RecordPlacedOrder`.
   - A client says who uses it, or which event it listens for.
 - Name a technology only under **Resources** and **Utilities**.
-- **Deviations** lists every call rule the code breaks on purpose, each with its reason, and with its ADR when it has one.
+- A program that people and agents operate over time adds the sections of `tutan-v2:liquid-software`.
+  Kernel, Mod Contract, Catalog, Way In, Files, Safety, Generated and Processes go between **Components** and **Deviations**, and Acceptance goes last.
+  Its mods are clients, and its dispatcher and mod host are utilities.
+- **Deviations** lists every call rule the code breaks on purpose, and every principle of `tutan-v2:liquid-software` that the program defers.
+  Each line has its reason, and its ADR when it has one.
+  A deferred principle also says what brings it back.
   Remove the line when the code follows the rule again.
 - Write only what the user confirmed.
+  When nobody can answer, as in an unattended run, write your best choice, and record it in `QUESTIONS.md`, marked `Assumed:`, until the user confirms it.
   Update the file in the same change as the code that moves a boundary.

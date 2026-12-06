@@ -61,6 +61,8 @@ The resource may already have a resource access, whose verbs you extend instead 
   Return an option, and let the workflow, or the function type it declares, turn it into the refusal.
 - A stored record that fails `create` is a defect or a missing migration.
   Report it with the record's ID, and never skip it or replace it with a default.
+- A file that a person edits by hand, such as a settings file or a key table, is input instead.
+  When it does not parse, keep its last good version in use and write the reason beside it, as `tutan-v2:liquid-software` says.
 - Retries, timeouts and caches belong here, or in a utility that this module calls.
   The workflow sees one result per verb, whatever the resource did to produce it.
 

@@ -42,12 +42,15 @@ The files link to each other by name, never by copy:
 `WORKFLOWS.md` is the catalog of every change the domain accepts, whoever starts it: a person, a scheduled job, an import or another system.
 A change that the code makes with no entry here is either a gap in the docs or a side door in the code.
 
+`ARCHITECTURE.md`, beside these files at the root, is the map that `tutan-v2:system-decomposition` writes: which module each workflow lands in, and what each component holds.
+It is not a domain doc, and this skill does not write it.
+
 ### Where the Files Live
 
 Most repositories hold one bounded context, with `GLOSSARY.md`, `WORKFLOWS.md` and `QUESTIONS.md` at the root and ADRs in `docs/adr/`.
 When a `CONTEXT-MAP.md` exists at the root, the repository has several contexts.
 The map links to each context's folder, which holds the same three files and its own `docs/adr/`.
-Decisions that span contexts stay in the root `docs/adr/`.
+Decisions that span contexts stay in the root `docs/adr/`, and questions that span contexts, such as one about the architecture, go in a `QUESTIONS.md` at the root.
 A `GLOSSARY-MAP.md` from an earlier convention is a context map under another name: read it as one, and keep its name.
 
 Create each file the first time it has content, not before.

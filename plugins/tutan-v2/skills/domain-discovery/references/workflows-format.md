@@ -84,6 +84,8 @@ data Priced Order = Validated Order AND Amount To Bill
 
 - One `##` section per workflow, named after the intent of its command, without "workflow": "Rename Restaurant", not "Update Restaurant".
 - One entry for every change the domain accepts, whoever starts it: a person, a scheduled job, an import or another system.
+- A change to a program's own shell, such as its layout, its open tabs or its enabled mods, is not a change to the domain, and gets no entry.
+  `tutan-v2:liquid-software` specifies those commands in `ARCHITECTURE.md`.
 - Every noun in bold has a `GLOSSARY.md` entry.
   Add the entry or remove the bold.
 - **Run by** names the actors who may start the workflow.

@@ -20,6 +20,9 @@ It stands on two pillars:
 The other principles make those two pillars safe to use every day.
 This skill says "mod" for what a program may call a plugin, an extension or a panel.
 
+Liquid software keeps the layers of `tutan-v2:system-decomposition` and the clients of `tutan-v2:client-implementation`, and gives the program's edges a shape that people and agents can change.
+[Where It Sits in the Layers](#where-it-sits-in-the-layers) maps one onto the other.
+
 The principles come from two programs built this way.
 herdr-app (herdr.dev) is a terminal workspace whose own agent guide states them.
 Devo is a developer tool with a small kernel, where every feature is a mod.
@@ -31,7 +34,7 @@ Each principle has an ID, so a design, a plan or an audit can cite it.
 
 ### L1. Keep the Kernel Small: Features Are Mods
 
-- The kernel finds, builds, hosts and checks mods, routes their calls, and keeps the state that must outlive them.
+- The kernel finds, builds, hosts and checks mods, sends every command through the dispatcher, and keeps the state that must outlive the mods.
   Everything a person sees or uses is a mod.
 - Add to the kernel only what no mod can do through the public API.
   When a mod needs something new, add it to the public API, not a private path for that mod.
@@ -64,7 +67,7 @@ Devo has `devo clone <mod> <new id>`.
 - A mod calls its own actions and the kernel.
   Mods never call each other and never import each other's files.
   Machinery that two mods need goes into the kernel's public API or a shared SDK package.
-  Mods that must react to each other do it through the kernel's events and shared state.
+  Mods that must react to each other do it through the kernel: they listen for the events that commands return, read the state with queries, and change it with commands.
 - Give each mod one task.
   A mod that does two things is two mods.
 - Give each mod a short brief, such as `AGENT.md` or `RECIPE.md`, that says what the mod is for.
@@ -79,19 +82,23 @@ So L2 and L3 work only when mods stay apart.
   Keys, menus, buttons, the command palette, mods, scripts, the CLI and agents call the same commands.
 - The program's own lifecycle counts too.
   Quitting, hiding the window to the tray, opening a workspace and resetting to the defaults are commands, and the tray menu calls them like any other menu.
-- Give each command:
-  - a name in the form `noun.verb`, such as `tab.close`;
+- Put every read in the same catalog, as a query: an entry that changes nothing.
+- Give each command and each query:
+  - a name in the form `noun.verb`, such as `tab.close` or `tab.list`;
   - typed arguments, each marked required or optional;
   - a one-line description;
   - a result returned as data, and typed errors;
-  - a read-only flag, when it changes nothing.
+  - a read-only flag, set on each query.
+- A domain command keeps the name that `WORKFLOWS.md` gives it, noun first: Place Order is `order.place`.
+  Its arguments come from the entry's **Input**, its results from **Ends in**, and its errors from **Refuses when**.
+  A program command, such as `tab.close` or `app.reset`, changes only the program's own state, and has no entry in `WORKFLOWS.md`.
 - Read arguments strictly.
   An unknown argument name is an error that lists the valid names.
   A command never falls back to "the current" target when the target is missing.
   A key or a menu item fills in the current target before it sends the command.
 - A gesture in progress, such as a hover, a scroll or a drag, may stay inside its view.
   The change it ends in is one command.
-- Log the commands that ran.
+- The dispatcher logs every command that ran.
   Replaying the log must rebuild the same state, which proves that no change went around the catalog.
 
 A change that goes around the catalog is a feature that no key, script or agent can reach, and a change that the log cannot replay.
@@ -116,14 +123,14 @@ Ship a CLI that talks to the running program over a local channel, such as a nam
 
 - `<app> do <command> <args>` runs a command and prints its result as JSON.
   A failure prints `{"error": ...}` and exits with a nonzero code.
-- `<app> commands` prints the catalog with each command's arguments and description.
+- `<app> commands` prints the catalog with each entry's arguments, description and read-only flag.
   It works with no window open, because the catalog is data.
 - `<app> status` and `<app> ls` read the state back, including what the person is looking at: the focused view and the selection.
 - `<app> shot <file.png>` saves the program's own frame as last drawn, not the desktop, even when the window is covered or minimized.
 - `<app> logs <mod>` prints a mod's output and its errors.
 
-Offer the same catalog to agents as MCP tools, one tool per command.
-Read-only commands are marked as such, so an agent may run them without asking the person.
+Offer the same catalog to agents as MCP tools, one tool per entry.
+The tools for queries are marked read-only, so an agent may run them without asking the person.
 In Devo, each mod action is the tool `mcp__devo__<mod>__<action>`, and `devo call <mod>.<action> '<json>'` runs it from a shell.
 
 An agent can operate only what it can call, read back and look at.
@@ -160,13 +167,16 @@ A typo must cost one error file, not the person's layout or their session.
 
 - On every start, write the agent guide (`AGENTS.md`), the API's type files and a manual (`<app> --skill`) from the running catalog, the mod API and the file formats.
 - Mark each one as generated, and never keep a second, hand-written copy of the command table.
+- A specification is not a copy.
+  `WORKFLOWS.md` says what each domain command must do, and the catalog in `ARCHITECTURE.md` says what each program command must do, before the code exists.
+  A test that compares their names with the running catalog finds each side door and each gap in the docs.
 
 A hand-written command table drifts from the code, and an agent that reads it calls commands that no longer exist.
 
 ### L11. State Outlives the Window
 
-- Run long-lived work, such as terminals, sessions, servers and open documents, in a core process.
-  The window is one client of it, beside the CLI and the agents.
+- Run long-lived work, such as terminals, sessions, servers and open documents, in a long-lived process apart from the window.
+  The kernel and the core run there, and the window is one client of it, beside the CLI and the agents.
 - Reload only what changed.
   An edit to a view does not restart its mod's server, and a mod keeps its state as data across a rebuild.
 
@@ -184,45 +194,51 @@ The two pillars are cheap at the first commit and a rewrite of every feature's e
 - **When the program has views that a person will want to change or add, which most programs with a UI do:**
   the mod loader with hot reload (L1), `check` (L9), `clone` (L3) and a brief per mod (L4).
 - **When work must survive the window, or several clients share it:**
-  the core process (L11).
+  the long-lived process (L11).
 - **For a CLI with no UI:**
   its subcommands are the catalog.
   Give them `--json` output, typed errors and nonzero exit codes, generate `commands` from the parser, and keep config in files with a last good version.
 
-When you defer a principle, write down which one and why, in the design or in your reply.
+When you defer a principle, write down which one and why, under **Deviations** in `ARCHITECTURE.md`, or in your reply when there is no design to write.
 A deferral is then a decision that someone can revisit, not a gap that nobody saw.
 
 ## Design a New Program
 
-1. List what a person sees and does in the program.
+1. Read `GLOSSARY.md`, `WORKFLOWS.md` and `ARCHITECTURE.md` when they exist.
+   Each workflow is a domain command in the catalog, and the components already have their layers.
+2. List what a person sees and does in the program.
    Each thing a person sees is a mod (L1, L2).
    Each thing a person does is a command (L5).
-2. Draw the kernel boundary.
+3. Draw the kernel boundary.
    List what the kernel owns, and for each item, why no mod can do it through the public API.
-3. Write the command catalog: name, arguments, result, errors and the read-only flag.
-4. Define the mod contract: the manifest, the API a mod gets, the capabilities it may declare, and how the kernel loads, reloads and checks it.
-5. List the files, who writes each one, when the program applies it, and what it does with one that does not read.
-6. Define the way in from outside: the channel, the CLI's verbs, the MCP tools and `shot`.
-7. Define the safety: `check`, the escape key, and the steps of an agent's scope.
-8. Say what the program generates about itself, and when.
-9. Say which process owns which state.
-10. Take the four tests below as the design's acceptance criteria.
+4. Write the catalog: each program command and each query in full, and each domain command by its name in `WORKFLOWS.md`.
+5. Define the mod contract: the manifest, the API a mod gets, the capabilities it may declare, and how the kernel loads, reloads and checks it.
+6. List the files, who writes each one, when the program applies it, and what it does with one that does not read.
+7. Define the way in from outside: the channel, the CLI's verbs, the MCP tools and `shot`.
+8. Define the safety: `check`, the escape key, and the steps of an agent's scope.
+9. Say what the program generates about itself, and when.
+10. Say which process owns which state.
+11. Take the four tests below as the design's acceptance criteria.
 
-Write the design with [references/design-template.md](references/design-template.md).
-Show the user the kernel boundary and the command catalog before you write code.
+Record the design in `ARCHITECTURE.md`, in the shape of [references/architecture-template.md](references/architecture-template.md), or in the file the user names.
+Load `tutan-v2:system-decomposition` beside this skill: the same file holds its volatilities and layers.
+Show the user the kernel boundary and the catalog before you write code.
 They are the contract that every mod and every agent depends on.
-When nobody can answer, as in an unattended run, go on with your best choice, and list each choice you made alone under the design's open questions.
+When nobody can answer, as in an unattended run, go on with your best choice.
+Record each choice you made alone in `QUESTIONS.md`, marked `Assumed:`, and list them in your reply.
 
 ## Implement or Extend
 
 To add a feature:
 
 1. Read what exists first: run `<app> commands` and `<app> status`, or read the catalog and the mods.
+   Read `ARCHITECTURE.md` and `WORKFLOWS.md` when they exist.
    If a mod already does the task, extend it or clone it, instead of copying its code.
 2. Put the feature in a mod: a new one, or the one whose task it is.
    Change the kernel only when no mod can do it through the public API, and then widen the public API.
-3. Make each change of state a command in the catalog, with typed arguments, a description and the read-only flag where it fits.
+3. Make each change of state a command in the catalog, with typed arguments and a description, and each read a query.
    The feature's buttons, menu items and keys call that command.
+   When the project keeps a `WORKFLOWS.md` and the command changes domain state, it needs an entry there: load `tutan-v2:domain-discovery` to write it.
 4. When an argument is missing, the command returns an error that names it.
    A form or a picker for the feature lives in the client, and asks before the client sends the command.
 5. Put the feature's settings in the settings file, with their defaults in a shipped file, and apply them live.
@@ -232,6 +248,7 @@ To add a feature:
    Then drive the feature from a shell with `do`, read it back with `status`, and look at it with `shot`.
    A feature that only a click has run is not proven reachable.
    When the program has no `check`, `do` or `shot` yet, say so in your reply, and test the new commands by calling the catalog directly.
+   When the project has a `verify-<app>` skill, drive the feature through it, and add the feature to its map.
 9. Make sure the generated guide and command list include the new commands.
    When the command list is still written by hand, add the new commands to it.
 
@@ -247,7 +264,7 @@ Stop and reconsider when you are about to write one of these:
 | A button handler that changes state or calls a service | A call to a command |
 | A second channel between the view and the core beside the command channel | The command channel |
 | A dialog, a picker or `confirm()` inside a command | An error that names the missing argument, and a form in the client that asks first |
-| An import from another mod | A kernel API, an event or shared state |
+| An import from another mod | A kernel API, an event, a query or a command |
 | Settings read once at start | A watched file |
 | `catch` that returns the defaults for a file that does not read | The last good version and an error file |
 | A constant that a person may want to change | A setting in the file |
@@ -273,13 +290,27 @@ Use these tests as a design's acceptance criteria, as the "done when" of a plan 
 4. **The replay test.**
    Replaying a session's command log rebuilds the same state.
 
-## Work With the Other Skills
+## Where It Sits in the Layers
 
-- `tutan-v2:system-decomposition` splits a system by what will change and places each component in a layer.
-  This skill shapes how the program is extended, driven and configured.
-  Load both for a new system.
-- `tutan-v2:client-implementation` keeps each client trivial: it sends commands, reads state and renders outcomes.
-  In liquid software, every view, menu, key, CLI verb and MCP tool is such a client of the one catalog.
-- `tutan-v2:domain-implementation` implements what a command does inside.
-  A command's arguments are good candidates for its constrained types, and its errors and outcomes for its unions.
-- `tutan-v2:utilities` holds the machinery that L8 and L9 need, such as watching a file and keeping its last good version, in a layer that every mod may call.
+`tutan-v2:system-decomposition` places every component in a layer, and a liquid program keeps those layers:
+
+- **Mods are clients.**
+  Each view, menu, key, CLI verb and MCP tool sends commands, reads state with queries and renders every outcome, as `tutan-v2:client-implementation` says.
+  A mod whose task needs state of its own, such as the entries of a bookmarks mod, registers commands for it, and the code behind them is a workflow like any other.
+  A rule that the domain cares about stays in the core, where every mod reaches it through the same command.
+- **The kernel is the program's entry point.**
+  It holds the composition root, the mod host and the dispatcher: the one place every command passes, which authenticates the caller, measures the command and writes the log that replays (L5).
+  The mod host and the dispatcher are utilities, which `tutan-v2:utilities` covers.
+- **Domain commands and program commands share the catalog.**
+  A domain command runs a workflow that `WORKFLOWS.md` specifies and `tutan-v2:domain-implementation` builds.
+  Its arguments are good candidates for constrained types, and its outcomes and errors for unions.
+  A program command is a workflow too, over the program's own state.
+  Both return their events as values, and the kernel delivers them.
+- **The files of L8 are resources.**
+  The code that reads one is resource access, which parses the file into its types, as `tutan-v2:resource-access` says.
+  A file that a person writes and that does not parse is input that failed, so its last good version stays in use (L9).
+  Watching the files is a utility.
+- **The agent's scope (L9) is a permission.**
+  Each command checks it as a rule of its workflow, and no client checks it.
+- **The proof is a verification skill.**
+  `tutan-v2:create-verification-skill` writes a `verify-<app>` skill whose harness is the program's own CLI, so each drive takes the path that a key or a menu takes.

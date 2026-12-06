@@ -16,6 +16,10 @@ The method comes from Juval Löwy's *Righting Software*.
 This skill keeps its decomposition, its layers and most of its call rules.
 It makes decisions pure, so a decision never reaches a resource, and it leaves out the service counts, the ratios and the ceremony.
 
+Read `GLOSSARY.md` and `WORKFLOWS.md` first when they exist.
+The workflows are what the components must compose, and the glossary gives the components their names.
+Read `ARCHITECTURE.md` when it exists, and change that map instead of drawing another.
+
 ## Look for Volatility, Not Functionality or Variability
 
 Sort everything the requirements and the user mention into one of three kinds:
@@ -72,7 +76,7 @@ Most systems have a handful.
 
 | Layer | Löwy's name | Holds | Absorbs change in | Built with |
 |---|---|---|---|---|
-| Clients | Clients | Screens, CLIs, HTTP endpoints, jobs, listeners, agent tools | Who uses the system, and how they reach it | `tutan-v2:client-implementation` |
+| Clients | Clients | Screens, CLIs, HTTP endpoints, jobs, listeners, agent tools, a program's mods | Who uses the system, and how they reach it | `tutan-v2:client-implementation`, and `tutan-v2:liquid-software` for a program that people and agents operate over time |
 | Workflows | Managers | A family of related workflows, one per command | The sequence of steps | `tutan-v2:domain-implementation` |
 | Decisions | Engines | The pure rules of one business activity, such as pricing or matching | How an activity is done | `tutan-v2:domain-implementation` |
 | Resource access | ResourceAccess | Atomic business verbs over one resource | How and where state is read and written | `tutan-v2:resource-access` |
@@ -102,6 +106,9 @@ Layers are modules first.
 A process, a service or a deployable unit is a separate decision, with an ADR when it is hard to reverse.
 A small program with one client and one database still keeps clients, the core, resource access and utilities apart, as folders or namespaces in one build.
 Decision components and more workflow modules come with evidence.
+
+A program that people and agents operate over time, such as a desktop app, an editor or a developer tool, keeps these layers and adds the shape of `tutan-v2:liquid-software`: its mods are clients, its kernel holds the dispatcher, and every change of state is a command in one catalog.
+Load that skill beside this one for such a program.
 
 ## Keep the Calls Flowing Down
 
@@ -156,8 +163,10 @@ A workflow that only forwards calls holds no volatility, and its module should n
 
 Write `ARCHITECTURE.md` at the repository root, in the format of [references/architecture-format.md](references/architecture-format.md).
 It is the map a later reader opens to find where a change lands, and where new code goes.
+A liquid program adds the sections of `tutan-v2:liquid-software` to the same file.
 
 - Write a volatility, a component or a deviation once the user has confirmed it, not before.
+  When nobody can answer, as in an unattended run, write your best choice, and record it in `QUESTIONS.md`, marked `Assumed:`.
 - Show the user the volatilities and the components before you write code.
   They are the contract that every workflow, client and adapter depends on.
 - Give a boundary an ADR when it meets the bar of `tutan-v2:domain-discovery`: hard to reverse, surprising without context, and a real trade-off.

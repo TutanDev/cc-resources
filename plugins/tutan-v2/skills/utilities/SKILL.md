@@ -9,6 +9,7 @@ Every system needs code that has nothing to do with its domain: logging, telemet
 That code lives in a utilities layer beside the other layers, and any layer may call it.
 Knowing that the layer exists keeps the rest tidy.
 Infrastructure stops leaking into workflows, and domain code stops hiding in `Utils`.
+`ARCHITECTURE.md` lists the utilities, when the project keeps one.
 
 ## Apply the Cappuccino Machine Test
 
@@ -57,11 +58,14 @@ It names every layer and builds each workflow with its real dependencies, so it 
 - Authentication is a utility, and permissions are not.
   Who the actor is comes from a utility at the boundary.
   What that actor may do is a rule of the workflow, under **Run by** in `WORKFLOWS.md`.
+  How far an agent may change a program is a permission too.
 - Loading configuration is a utility, and the business values in it are not.
   A tax rate or a credit limit is domain data.
   Such a value reaches the core as a parameter or through resource access, in its own constrained type.
+  In a program that people and agents operate over time, the loader watches each file, applies it live, and keeps its last good version when an edit does not parse, as `tutan-v2:liquid-software` says.
 - Put cross-cutting work at the one place every command passes: the dispatcher that clients send through.
   Log each command and its outcome, authenticate the sender and measure the time there, once, instead of in every workflow.
+  In a liquid program, that log is also the command log that replays a session.
 - Utilities change least and are called from everywhere, so test them hardest.
   A utility that changes with each feature is domain code.
 
