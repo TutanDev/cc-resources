@@ -27,7 +27,7 @@ Installed copies stay on their version until `version` in `plugins/tutan/.claude
 
 ## tutan-v2
 
-A second plugin in the same marketplace holds the next version of the domain and system design skills.
+A second plugin in the same marketplace holds the next version of the domain and system design skills, and the verification skills of `tutan`.
 It has no pipeline: the docs are the only interface between its skills, so each one runs alone.
 
 ```
@@ -43,6 +43,10 @@ claude plugin install tutan-v2@cc-resources
 | `resource-access` | Builds the adapters between the core and its resources: atomic business verbs, DTOs and stored versions behind the contract, and resource failures as domain cases |
 | `utilities` | Keeps cross-cutting infrastructure in a layer that any code may call, and domain code out of `Utils` and `Helpers` |
 | `liquid-software` | Shapes programs that people and agents reshape while they run: the shipped defaults are mods on the public API, and every change of state is a command in one catalog that a CLI and MCP tools reach. Eleven principles, L1 to L11, applied to a design, a new feature or an audit, and proven by four tests: agent, clone, break and replay |
+| `create-verification-skill` | Writes a project-local `verify-<app>` skill and seeds its feature map, then runs the skill's own steps once, end to end, before handing it over |
+| `maintain-verification-skill` | Reads every feature's source in parallel with the `tutan-v2:feature-reader` agent, drives every feature live, and ends clean, changed or blocked |
+
+The verification skills, the `feature-reader` agent and the files in `plugins/tutan-v2/references/` are copies of those in `tutan`, and [Verification](#verification) describes them.
 
 The system design skills keep the ideas of Juval Löwy's *Righting Software* that pay in most systems: volatility-based decomposition, the layers, the call rules and the message as the application.
 They leave out the service counts, the ratios and the numbered design documents.
@@ -50,7 +54,8 @@ They leave out the service counts, the ratios and the numbered design documents.
 
 With both plugins installed, `tutan:domain-discovery` and `tutan-v2:domain-discovery` answer the same requests, and so do the Löwy skills of `tutan` and the system design skills of `tutan-v2`.
 Install one or the other until version 2 replaces the DMF and Löwy skills.
-[`plugins/tutan-v2/NOTICE`](plugins/tutan-v2/NOTICE) credits the text adapted from Matt Pocock's skills.
+The verification skills of the two plugins do the same work, so either copy answers a request for them.
+[`plugins/tutan-v2/NOTICE`](plugins/tutan-v2/NOTICE) credits the text adapted from Matt Pocock's skills and from pstack.
 
 ## Skills
 
@@ -204,9 +209,12 @@ plugins/tutan/
 - Run `node scripts/trigger-rate.mjs plugins/tutan-v2/tests/triggers/liquid-software.json` after changing `liquid-software`'s description, to see how often it loads.
 - Both run real sessions on your Claude subscription, and a full run of the `liquid-software` cases costs tens of dollars.
 - CI runs the transcript reader's and the fitness analyzer's tests on every push, and checks that every file checks out with LF on Windows.
+- The verification files are in both plugins: change both copies in the same commit.
+  The copies differ only in the plugin name, and in where `create-verification-skill` looks for the run commands: `cc-docs/architecture.md` in `tutan`, `CLAUDE.md` in `tutan-v2`.
 - To try a change live, load the folder for one session with `claude --plugin-dir plugins/tutan`.
 
 ## License
 
 The plugin is under the [MIT License](LICENSE).
 `unslop`, `technical-writing`, `correct` and the verification skills adapt text from [pstack](https://github.com/cursor/plugins/tree/bf0c7cd80a/pstack), by Lauren Tan, under the MIT License too, and [`NOTICE`](plugins/tutan/NOTICE) says which.
+The verification skills of `tutan-v2` are copies of those, and [`plugins/tutan-v2/NOTICE`](plugins/tutan-v2/NOTICE) credits pstack for them.
