@@ -9,6 +9,11 @@
       "name": "tutan",
       "source": "./plugins/tutan",
       "description": "TutanDev's personal skills and agents: unslop, technical writing, correct, end-to-end verification skills, Domain Modeling Made Functional in C#, and Löwy's Method. No hooks and no workflows."
+    },
+    {
+      "name": "tutan-v2",
+      "source": "./plugins/tutan-v2",
+      "description": "TutanDev's domain skills, version 2: domain discovery into GLOSSARY.md, WORKFLOWS.md, QUESTIONS.md and ADRs, and domain implementation as types and pure workflows in any typed language."
     }
   ]
 }
