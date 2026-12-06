@@ -41,4 +41,4 @@ Each context links to the folder that holds its `GLOSSARY.md`, `WORKFLOWS.md`, `
 | Anti-Corruption Layer | Neither: a translator sits between them | The other model does not fit yours, and you must not let it in. |
 
 Name, for each relationship, what crosses the boundary: which events, which commands, or which queries.
-`tutan:domain-implementation` builds a translation at each of those crossings, except inside a Shared Kernel.
+`tutan-v2:domain-implementation` builds a translation at each of those crossings, except inside a Shared Kernel.

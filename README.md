@@ -25,6 +25,24 @@ Skills and agents are namespaced under the plugin: type `/tutan:<skill>`, or des
 To get a new version, run `claude plugin marketplace update cc-resources`, then `claude plugin update tutan@cc-resources`, and restart Claude Code.
 Installed copies stay on their version until `version` in `plugins/tutan/.claude-plugin/plugin.json` goes up.
 
+## tutan-v2
+
+A second plugin in the same marketplace holds the next version of the domain skills.
+It has no pipeline: the domain docs are the only interface between its two skills, so each one runs alone.
+
+```
+claude plugin install tutan-v2@cc-resources
+```
+
+| Skill | Role |
+|---|---|
+| `domain-discovery` | Documents a domain with the user in `GLOSSARY.md`, `WORKFLOWS.md`, `QUESTIONS.md` and ADRs, and challenges vague terms as the conversation goes |
+| `domain-implementation` | Turns those docs into constrained types, unions, outcome unions and pure workflows, with references for C#, F#, TypeScript and Rust |
+
+With both plugins installed, `tutan:domain-discovery` and `tutan-v2:domain-discovery` answer the same requests.
+Install one or the other until version 2 replaces the DMF skills.
+[`plugins/tutan-v2/NOTICE`](plugins/tutan-v2/NOTICE) credits the text adapted from Matt Pocock's skills.
+
 ## Skills
 
 ### Writing

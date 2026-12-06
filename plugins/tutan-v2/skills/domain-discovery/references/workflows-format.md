@@ -1,7 +1,7 @@
 # WORKFLOWS.md Format
 
 `WORKFLOWS.md` says what happens in the domain.
-`tutan:domain-implementation` reads one entry per workflow and turns it into a function signature, one type per data shape, one case per outcome, one error case per rule, and one test per rule.
+`tutan-v2:domain-implementation` reads one entry per workflow and turns it into a function signature, one type per data shape, one case per outcome, one error case per rule, and one test per rule.
 Write it so that translation needs no guessing.
 
 ## Contents
@@ -114,7 +114,7 @@ Each outcome answers "how did it end?" with a short name, and says what it emits
 - Group all refusals under one outcome that lists their rule IDs.
 - An outcome nobody has decided yet is a question: `- Expired: ? (Q9)`.
 
-`tutan:domain-implementation` makes each outcome a case that every caller must handle, so an outcome missing here is a case the code never handles.
+`tutan-v2:domain-implementation` makes each outcome a case that every caller must handle, so an outcome missing here is a case the code never handles.
 
 ## Shared Workflows
 
@@ -166,7 +166,7 @@ When the actor has to stop and come back, for example to find a document, the wo
 
 ## Data Shapes
 
-Write shapes in the AND and OR notation, which a domain expert can read and `tutan:domain-implementation` maps one to one onto types:
+Write shapes in the AND and OR notation, which a domain expert can read and `tutan-v2:domain-implementation` maps one to one onto types:
 
 | Notation | Meaning | Becomes in code |
 |---|---|---|

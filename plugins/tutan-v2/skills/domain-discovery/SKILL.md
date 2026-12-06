@@ -1,6 +1,6 @@
 ---
-name: domain-discovery-v2
-description: "Discovers and documents a domain with the user: its language in GLOSSARY.md, its behavior in WORKFLOWS.md, what is still unknown in QUESTIONS.md, and hard-to-reverse decisions as ADRs, challenging vague or conflicting terms as the conversation goes. Use when a feature or business process needs understanding before code, when terms are unclear or overloaded, when splitting bounded contexts or running event storming, or when writing or editing any of those files. Not for writing domain code: that is tutan:domain-implementation."
+name: domain-discovery
+description: "Discovers and documents a domain with the user: its language in GLOSSARY.md, its behavior in WORKFLOWS.md, what is still unknown in QUESTIONS.md, and hard-to-reverse decisions as ADRs, challenging vague or conflicting terms as the conversation goes. Use when a feature or business process needs understanding before code, when terms are unclear or overloaded, when splitting bounded contexts or running event storming, or when writing or editing any of those files. Not for writing domain code: that is tutan-v2:domain-implementation."
 ---
 
 # Domain Discovery
@@ -11,7 +11,7 @@ Reading `GLOSSARY.md` for names is not this skill.
 Any skill can do that.
 Load this skill when the model itself changes.
 
-The docs are the specification that `tutan:domain-implementation` turns into types.
+The docs are the specification that `tutan-v2:domain-implementation` turns into types.
 A guess written into them reads as a fact to every later reader, so record only what the user said or confirmed, and turn every gap into a question.
 
 ## The Domain Docs
@@ -138,7 +138,7 @@ A conversation can stop at any moment, and what was not written is lost.
 When something cannot be resolved now, add it to `QUESTIONS.md` with its ID, who can answer it, and what it blocks.
 Write the ID at the place it blocks: `decimal from 0.05 to ? (Q3)`.
 Never fill the gap with a plausible value.
-`tutan:domain-implementation` treats a written value as a requirement and a question ID as a value it must not invent.
+`tutan-v2:domain-implementation` treats a written value as a requirement and a question ID as a value it must not invent.
 
 ### Offer an ADR Only When It Earns One
 
@@ -197,7 +197,7 @@ Look for these signals, and record each one with `file:line` or a link to the ti
 - **A term with no type.**
   The glossary has a term, and a search of the code finds no type with its name.
   The concept is spread over primitives.
-  Tell the user, and leave the fix to `tutan:domain-implementation`.
+  Tell the user, and leave the fix to `tutan-v2:domain-implementation`.
 - **An avoided word in the code.**
   A word listed under `_Avoid_` names a type, a function or a field.
   The code and the docs have drifted.
@@ -224,7 +224,7 @@ That is expected, and it is the reason the contexts exist.
 ## A Workflow Is Ready to Build
 
 The docs never finish: they change with the domain.
-A single workflow is ready for `tutan:domain-implementation` when:
+A single workflow is ready for `tutan-v2:domain-implementation` when:
 
 - [ ] Every term in bold in its entry has a glossary entry.
 - [ ] Its trigger, input, dependencies, events and steps are written, and who runs it.

@@ -32,7 +32,7 @@ The signals adapt the method of making things first-class from Christian Johanse
 | A generic write such as `UpdateRestaurant` called from forms that each change one thing | One command per intent | `RenameRestaurant`, `RelocateRestaurant` |
 
 A word with no type is a question for the user, not a type to invent.
-Load `tutan:domain-discovery-v2` to settle the term before you name the type.
+Load `tutan-v2:domain-discovery` to settle the term before you name the type.
 
 ## Record the Evidence
 

@@ -1,6 +1,6 @@
 ---
 name: domain-implementation
-description: "Implements a domain in code through the type system, in any typed language: constrained types with smart constructors, unions that make illegal states unrepresentable, one type per lifecycle stage, errors as values, every way a workflow ends as a named outcome, and workflows as pure functions with explicit dependencies. Reads GLOSSARY.md and WORKFLOWS.md when the project has them and names every type after them. Use when writing or refactoring domain types, entities, value objects or aggregates, implementing a business workflow, use case or command handler, or fixing a type that lets an impossible state through. Not for documenting the domain (tutan:domain-discovery-v2) or for DTOs and persistence."
+description: "Implements a domain in code through the type system, in any typed language: constrained types with smart constructors, unions that make illegal states unrepresentable, one type per lifecycle stage, errors as values, every way a workflow ends as a named outcome, and workflows as pure functions with explicit dependencies. Reads GLOSSARY.md and WORKFLOWS.md when the project has them and names every type after them. Use when writing or refactoring domain types, entities, value objects or aggregates, implementing a business workflow, use case or command handler, or fixing a type that lets an impossible state through. Not for documenting the domain (tutan-v2:domain-discovery) or for DTOs and persistence."
 ---
 
 # Domain Implementation
@@ -80,7 +80,7 @@ When they do not exist, take the domain from the request and the code, and use t
 
 When the code needs a term, a rule or a constraint that the docs do not have, or when the code and the docs disagree, ask the user.
 Do not decide it in code.
-Recording the answer in the docs is the job of `tutan:domain-discovery-v2`: load it beside this skill when the docs must change.
+Recording the answer in the docs is the job of `tutan-v2:domain-discovery`: load it beside this skill when the docs must change.
 
 ### Trace Every Type to the Docs
 
