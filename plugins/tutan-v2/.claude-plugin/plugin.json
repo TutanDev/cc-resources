@@ -1,7 +1,7 @@
 {
   "name": "tutan-v2",
   "displayName": "Tutan v2",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "TutanDev's domain and system design skills, version 2: domain-discovery documents a domain in GLOSSARY.md, WORKFLOWS.md, QUESTIONS.md and ADRs, domain-implementation turns those docs into types and pure workflows in any typed language, system-decomposition splits a system by volatility into layers recorded in ARCHITECTURE.md, client-implementation, resource-access and utilities build the layers around the core, liquid-software shapes programs that people and agents reshape while they run, with defaults as mods and every change a command, and adds its kernel, mods and catalog to ARCHITECTURE.md, and create-verification-skill and maintain-verification-skill write and keep a project-local skill that drives the real app end to end and keeps the proof. Standalone skills with no pipeline: the docs are their only interface, and each skill reads what the others wrote.",
   "author": {
     "name": "TutanDev",
