@@ -19,7 +19,11 @@ The signals adapt the method of making things first-class from Christian Johanse
 | Signal in the code | Hidden construct | Example |
 |---|---|---|
 | The same check on a primitive in several places: a blank test, a pattern, a range | A constrained type | `IsNullOrWhiteSpace(email)` in four handlers becomes `EmailAddress` |
-| A comment or a parameter name that explains what a string or number means | A constrained type | `int qty // 1 to 1000` becomes `UnitQuantity` |
+| A comment or a parameter name that states a rule or a format the type does not enforce | A precise type, a union or a constrained type, which then makes the comment unnecessary | `int qty // 1 to 1000` becomes `UnitQuantity` |
+| Two parameters of the same primitive type that a caller could swap without a compile error | A constrained type for each | `Transfer(string from, string to)` becomes `Transfer(AccountId from, AccountId to)` |
+| A runtime check that rejects a combination of fields | A union of the valid combinations | `if (isPaid && paidDate == null) throw` |
+| Tests that feed in a shape the domain forbids, to prove it is rejected | A type that rules the shape out, after which the tests go | a test that an order without lines is refused inside pricing becomes `NonEmptyList` |
+| A cast or a type guard outside the module that owns the type | Construction through the owning module only | `raw as OrderId` in a handler |
 | The same group of values passed together through several signatures | A record | `street, city, postalCode` becomes `Address` |
 | A `bool` parameter that switches what a function does | A union, or two functions | `Charge(order, isRefund)` becomes `Charge` and `Refund` |
 | A `bool` or a status field that decides which other fields mean something | A union of states | `isPaid` with `paidDate` becomes `Unpaid \| Paid(paidDate)` |
@@ -30,6 +34,11 @@ The signals adapt the method of making things first-class from Christian Johanse
 | The same multi-step process copied with small differences | A shared workflow with an outcome union | an address check written into three screens |
 | A word the team uses in tickets, pull requests or commit messages that names no type | A missing type, and a question for the glossary | "the trip", with no `Trip` anywhere |
 | A generic write such as `UpdateRestaurant` called from forms that each change one thing | One command per intent | `RenameRestaurant`, `RelocateRestaurant` |
+
+A comment that explains why, or quotes the requirement a type enforces, is fine.
+The signal is a comment that states a rule nothing checks.
+
+A session whose only record of the design is new READMEs and doc comments is the same signal at a larger scale: the knowledge went where nothing checks it.
 
 A word with no type is a question for the user, not a type to invent.
 Load `tutan-v2:domain-discovery` to settle the term before you name the type.

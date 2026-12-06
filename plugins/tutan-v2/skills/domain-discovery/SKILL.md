@@ -12,6 +12,7 @@ Any skill can do that.
 Load this skill when the model itself changes.
 
 The docs are the specification that `tutan-v2:domain-implementation` turns into types.
+They are where people agree on the domain, and the types are where the code enforces it.
 A guess written into them reads as a fact to every later reader, so record only what the user said or confirmed, and turn every gap into a question.
 
 ## The Domain Docs

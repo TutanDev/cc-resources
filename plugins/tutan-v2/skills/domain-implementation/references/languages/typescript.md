@@ -95,7 +95,7 @@ After the check, the compiler narrows `x` to its `ok` case, so `x.value` needs n
 
 ```ts
 declare const brand: unique symbol;
-type Brand<T, Name extends string> = T & { readonly [brand]: Name };
+type Brand<T, Name extends string> = T & { readonly [brand]: { readonly [K in Name]: true } };
 
 // A whole number from 1 to 1000 (WORKFLOWS.md, Place Order).
 export type UnitQuantity = Brand<number, "UnitQuantity">;
@@ -137,6 +137,10 @@ export type Price = Brand<number, "Price">;
 - The brand exists only for the compiler, so a constrained value costs nothing at run time and compares with `===`.
 - The `as UnitQuantity` cast is the private constructor.
   Keep it inside `create`, and refuse it anywhere else in review or with a lint rule, because any other cast skips the check.
+- The brand's key is a symbol no other module can name, so it never shows up in autocomplete.
+  Brands stack: a `Brand<Cents, "Positive">` is still accepted where `Cents` is expected.
+  A helper of the form `T & { _brand: Name }` collapses to `never` when stacked.
+- If the project already parses input with Zod, `z.string().brand<"OrderId">()` gives the same static brand, built only by `.parse`.
 
 ## Records and Stages
 

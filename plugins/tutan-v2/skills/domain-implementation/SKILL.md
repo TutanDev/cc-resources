@@ -27,6 +27,20 @@ The price is more types and a conversion at every edge.
 Pay it in the domain core.
 Code at the edges, such as UI, serialization, engine callbacks and framework glue, keeps the platform's own types and converts at the boundary.
 
+### Push Every Fact Up
+
+| A fact lives in | Checked by |
+|---|---|
+| A type | The compiler, on every build |
+| A `create` function or a test | Only the cases someone wrote |
+| A doc or a comment | Nothing |
+| Someone's memory | Nothing |
+
+If you know a fact, the types should know it.
+Put each fact as high as it fits: in a type, otherwise in `create`, otherwise in a test that cites its rule ID.
+`GLOSSARY.md` and `WORKFLOWS.md` are where people agree on the domain, not where it is enforced, so a fact that lives only there is unchecked.
+A comment that states a rule, or a test that feeds in a shape the domain forbids, marks a fact that a type could hold.
+
 ## Notation
 
 This skill writes code in a small typed notation.
@@ -36,6 +50,7 @@ Before you write real code, read the reference for the language you write in:
 - [F#](references/languages/fsharp.md)
 - [TypeScript](references/languages/typescript.md)
 - [Rust](references/languages/rust.md)
+- [Python, Kotlin, Java and Go](references/languages/other-languages.md), in short
 
 For another language, map the constructs below onto its nearest feature that the compiler checks.
 Where it has none, use the closest encoding and say once, in a comment at the type, what the compiler no longer guarantees.
@@ -81,6 +96,11 @@ When they do not exist, take the domain from the request and the code, and use t
 When the code needs a term, a rule or a constraint that the docs do not have, or when the code and the docs disagree, ask the user.
 Do not decide it in code.
 Recording the answer in the docs is the job of `tutan-v2:domain-discovery`: load it beside this skill when the docs must change.
+
+For a new domain or a change to core types, show the user the types before you implement them.
+They are shorter than the English, they leave less room for two readings, and they are the specification to review.
+For a small change that fits the existing types, go on without waiting.
+When nobody can answer a question, as in an unattended run, pick an assumption, record it in `QUESTIONS.md` as `Assumed:`, and keep it inside one type, so that changing it later touches one place.
 
 ### Trace Every Type to the Docs
 
@@ -132,11 +152,21 @@ Ask these questions about each concept, in order:
 | Must several entities change together to stay consistent? | An aggregate: one root entity that owns the others |
 | Is it something that happens? | A workflow: a function type |
 
+Then pick the type of each field, in this order, and stop at the first that fits:
+
+1. A precise type that the language or the project already has, such as a date, a URI or a UUID type.
+2. A union, when you can list every allowed value.
+3. New types, when the value has parts or variants that matter to this domain.
+4. A constrained type, when the value has a rule, or could be swapped with another value of the same primitive type.
+5. The plain primitive, when none of these applies.
+
+[references/choosing-types.md](references/choosing-types.md) explains each step, when to stop adding types, which rules types cannot hold, the functions that the module owning a type may have, and what to relax in performance-sensitive code.
+
 ## Techniques
 
 ### Constrained Types
 
-Wrap every domain value that has a rule, and let `create` be the only way in:
+Wrap every domain value that has a rule, or that could be swapped with another value of the same primitive type, and let `create` be the only way in:
 
 ```
 type EmailAddress = private String
@@ -155,6 +185,8 @@ fn EmailAddress.value(e: EmailAddress) -> String
   An invented limit refuses real data that the domain accepts.
 - Normalize before you check only when the domain says so, such as trimming spaces from a code, and say why in a comment.
 - If the language gives every type a default value without calling `create`, as C# structs do, make that default harmless or treat it as absent.
+- Only the module that owns the type builds it: its parsers, generators, operations and constants.
+  Keep every cast and every type guard to the type inside that module.
 
 ### Make Illegal States Unrepresentable
 
@@ -175,6 +207,8 @@ type InvoiceState =
 - Two `Option` fields that are set together are one optional record.
 - A list that must not be empty is `NonEmptyList<T>`.
 - A value that a check has passed can carry the proof in its type: `type CheckedAddress = private Address`, built only by the function that checks it, is accepted where a checked address is required.
+- A rule across many values, such as a unique name or one active booking per room, is not for a type.
+  It belongs in the aggregate, the workflow or the store.
 
 ### One Type per Lifecycle Stage
 
@@ -356,15 +390,6 @@ A catch-all arm hides the next case that someone adds.
 If the language does not check that a `match` is complete, make the fallback arm report a defect, and give widely used unions a `match` function with one parameter per case: then adding a case breaks every caller at compile time.
 In a language with no compile-time check at all, check when the module loads, or in a test that walks every workflow's outcomes and every **Uses** mapping.
 
-### Performance-Sensitive Code
-
-In code that runs per frame or per message at high rates, keep the rules that cost nothing and relax the ones that allocate:
-
-- Keep: constrained types as value types, stage types created once, and pure functions.
-- Relax inside the loop: `Result` and `Option` over reference types, closures, and per-item records.
-- Parse and validate once at the boundary, such as on load or when the configuration changes, and keep the parsed value.
-- Relax a rule only after a measurement shows the cost, and say where in a comment that cites the measurement or an ADR.
-
 ### Test Through the Types
 
 - Test each `create` at its limits: the minimum, the maximum, one step outside each, blank, and the default value where the language has one.
@@ -372,12 +397,15 @@ In code that runs per frame or per message at high rates, keep the rules that co
 - Test decisions as pure functions, with values and no stubs.
 - Test a workflow with stub functions for its dependencies.
   No mocking library is needed when dependencies are function types.
+- Do not test what the compiler refuses.
+  Once a type rules out a shape, delete the tests and the runtime checks that reject it.
 
 ## Checklist
 
 - [ ] Every public domain type and workflow traces to a glossary term or a workflow entry.
 - [ ] No identifier uses a word the glossary lists under `_Avoid_`.
 - [ ] Every value with a rule is a constrained type, and every constraint comes from the docs or the user.
+- [ ] No comment states a rule that no type or `create` enforces, and no runtime check or test repeats what a type already says.
 - [ ] No open question was answered in code: each one is cited where it applies.
 - [ ] No `Bool` flag or set of `Option` fields can form a state the domain forbids.
 - [ ] Each lifecycle stage has its own type, and each step accepts only the stage it needs.
