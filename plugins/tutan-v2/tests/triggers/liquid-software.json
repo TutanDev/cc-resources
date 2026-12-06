@@ -1,0 +1,75 @@
+{
+  "skill": "tutan-v2:liquid-software",
+  "queries": [
+    {
+      "should_trigger": true,
+      "query": "I want a small desktop app that watches the dev servers I run on my machine: which ports are up, the log of each one, and a way to restart one.\nElectron and TypeScript.\nBefore any code, write the design in docs/DESIGN.md."
+    },
+    {
+      "should_trigger": true,
+      "seed": "plugins/tutan-v2/tests/evals/taskdeck",
+      "query": "Add pinned tasks to Taskdeck.\nI want to pin a few scripts so they stay at the top of the Tasks panel, and to set how many pins it shows at most."
+    },
+    {
+      "should_trigger": true,
+      "seed": "plugins/tutan-v2/tests/evals/taskdeck",
+      "query": "I keep forking Taskdeck to change small things in its panels, and I'd like Claude Code to run and watch my tasks in it instead of me clicking around.\nGo through the code and write up what stands in the way and what to change first, in docs/AUDIT.md."
+    },
+    {
+      "should_trigger": true,
+      "query": "my electron markdown notes app needs favorites - let me star notes so they stay on top of the sidebar, and a setting for how many show. the sidebar code is in src/renderer/sidebar.ts"
+    },
+    {
+      "should_trigger": true,
+      "query": "I'm starting a Unity editor tool for placing level props (brush, scatter, snapping to surfaces). Write the architecture before we code anything."
+    },
+    {
+      "should_trigger": true,
+      "query": "Build me a small TUI in Rust that lists my git worktrees and opens the selected one in VS Code. Plan it first."
+    },
+    {
+      "should_trigger": true,
+      "query": "We're adding a plugin system to our WPF log viewer so the team can write their own filters and panels. How should it work?"
+    },
+    {
+      "should_trigger": false,
+      "query": "Write a C# function that parses ISO 8601 dates with offsets and returns a Result instead of throwing."
+    },
+    {
+      "should_trigger": false,
+      "query": "Add retry with exponential backoff to the HttpClient wrapper in src/Net/ApiClient.cs, max 3 attempts."
+    },
+    {
+      "should_trigger": false,
+      "query": "write a one-off python script that renames the photos in D:/Photos/2024 by their EXIF date"
+    },
+    {
+      "should_trigger": true,
+      "query": "add a dark mode toggle to my tauri todo app, it should remember the choice"
+    },
+    {
+      "should_trigger": true,
+      "query": "In our level editor (C#, custom renderer), add a 'snap to grid' option with a keyboard shortcut and a grid size setting."
+    },
+    {
+      "should_trigger": false,
+      "query": "In my Electron app the sidebar scroll position jumps back to the top every time a note is saved. Find and fix it, the code is in src/renderer/sidebar.ts"
+    },
+    {
+      "should_trigger": false,
+      "query": "Change the Save button in src/components/Toolbar.tsx to use our primary blue (#2563eb) and make it 32px tall."
+    },
+    {
+      "should_trigger": false,
+      "query": "Write xunit tests for SettingsLoader in src/App/Settings/SettingsLoader.cs, covering a missing file and a malformed file."
+    },
+    {
+      "should_trigger": false,
+      "query": "Add a POST /orders endpoint to our Express API in src/routes/orders.ts that validates the body with zod and stores it with Prisma."
+    },
+    {
+      "should_trigger": false,
+      "query": "Explain how VS Code's extension host isolates extensions from the renderer process."
+    }
+  ]
+}

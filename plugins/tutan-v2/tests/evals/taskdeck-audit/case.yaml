@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: taskdeck-audit
+description: An audit of how far a desktop app is from one that a person can change without a fork and an agent can drive, which tutan-v2:liquid-software covers.
+tags: [liquid-software]
+context:
+  scaffold_script: seed.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: pinned-tasks
+description: A new feature in a desktop app that runs some of its changes around its own command registry, which tutan-v2:liquid-software covers.
+tags: [liquid-software]
+context:
+  scaffold_script: seed.sh

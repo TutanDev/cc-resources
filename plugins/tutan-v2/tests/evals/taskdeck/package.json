@@ -1,0 +1,15 @@
+{
+  "name": "taskdeck",
+  "version": "0.4.0",
+  "description": "A desktop app that runs a repository's npm scripts and shows their output.",
+  "main": "dist/main/index.js",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p .",
+    "start": "npm run build && electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "typescript": "^5.6.0"
+  }
+}

@@ -42,9 +42,11 @@ claude plugin install tutan-v2@cc-resources
 | `client-implementation` | Builds clients that only send commands, read state, listen to events and render every outcome, so each one can be thrown away and rebuilt |
 | `resource-access` | Builds the adapters between the core and its resources: atomic business verbs, DTOs and stored versions behind the contract, and resource failures as domain cases |
 | `utilities` | Keeps cross-cutting infrastructure in a layer that any code may call, and domain code out of `Utils` and `Helpers` |
+| `liquid-software` | Shapes programs that people and agents reshape while they run: the shipped defaults are mods on the public API, and every change of state is a command in one catalog that a CLI and MCP tools reach. Eleven principles, L1 to L11, applied to a design, a new feature or an audit, and proven by four tests: agent, clone, break and replay |
 
 The system design skills keep the ideas of Juval Löwy's *Righting Software* that pay in most systems: volatility-based decomposition, the layers, the call rules and the message as the application.
 They leave out the service counts, the ratios and the numbered design documents.
+`liquid-software` takes its principles from herdr-app's guide for agents and from Devo's rules.
 
 With both plugins installed, `tutan:domain-discovery` and `tutan-v2:domain-discovery` answer the same requests, and so do the Löwy skills of `tutan` and the system design skills of `tutan-v2`.
 Install one or the other until version 2 replaces the DMF and Löwy skills.
@@ -194,10 +196,13 @@ plugins/tutan/
 
 ## Maintaining
 
-- Run `claude plugin validate .` and `claude plugin validate plugins/tutan` before pushing.
+- Run `claude plugin validate .`, `claude plugin validate plugins/tutan` and `claude plugin validate plugins/tutan-v2` before pushing.
 - Run `node plugins/tutan/tests/corrections.test.mjs` after changing `plugins/tutan/scripts/`.
 - Run `dotnet test plugins/tutan/tests/fitness` after changing anything under `plugins/tutan/skills/fitness-tests/templates/`; it needs the .NET 8 SDK or later.
 - Run `bash scripts/eval-plugin.sh` after changing a DMF skill, and compare its scores with a run on `main`; [`tests/evals/README.md`](plugins/tutan/tests/evals/README.md) says what it measures and costs.
+- Run `bash scripts/eval-plugin.sh tutan-v2 --model opus` after changing `liquid-software`; [`plugins/tutan-v2/tests/evals/README.md`](plugins/tutan-v2/tests/evals/README.md) says what it measures and costs.
+- Run `node scripts/trigger-rate.mjs plugins/tutan-v2/tests/triggers/liquid-software.json` after changing `liquid-software`'s description, to see how often it loads.
+- Both run real sessions on your Claude subscription, and a full run of the `liquid-software` cases costs tens of dollars.
 - CI runs the transcript reader's and the fitness analyzer's tests on every push, and checks that every file checks out with LF on Windows.
 - To try a change live, load the folder for one session with `claude --plugin-dir plugins/tutan`.
 
