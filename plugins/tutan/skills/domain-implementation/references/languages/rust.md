@@ -13,6 +13,7 @@ Rust has every construct natively: privacy, enums, exhaustive `match`, `Result` 
 - Errors and Events
 - Collecting Results
 - Workflows and Dependencies
+- Outcomes and Shared Workflows
 - Tests
 - What the Compiler Does Not Check
 
@@ -30,6 +31,7 @@ Rust has every construct natively: privacy, enums, exhaustive `match`, `Result` 
 | `let x = step()?` | `let x = step()?;` |
 | `r.mapErr(f)` | `r.map_err(f)`, or a `From` conversion that `?` applies |
 | A workflow factory | A function that takes the dependencies and returns `impl Fn` |
+| A **Uses** block | A `match` on the shared workflow's outcome enum, with no `_` arm |
 
 ## Constrained Types
 
@@ -331,6 +333,70 @@ The composition root calls `place_order` once, with the real catalog and price l
 For async dependencies, define the dependencies as a trait with `async fn` methods and pass `&impl Catalog`, because closures that return futures are hard to name in signatures.
 The workflow itself becomes an `async fn` that takes the trait and the input.
 
+## Outcomes and Shared Workflows
+
+A shared workflow returns its outcome enum.
+Each caller maps every outcome with a `match` that has no `_` arm.
+
+```rust
+pub mod address {
+    /// The address as the customer typed it, not blank.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct ShippingAddress(String);
+
+    impl ShippingAddress {
+        pub fn create(raw: &str) -> Result<Self, String> {
+            if raw.trim().is_empty() {
+                Err("An address is required.".to_owned())
+            } else {
+                Ok(Self(raw.to_owned()))
+            }
+        }
+    }
+
+    /// Proof that the address checking service found the address.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct CheckedAddress(String);
+
+    impl CheckedAddress {
+        /// Only the adapter of the address checking service, in this crate, calls this.
+        pub(crate) fn found_by_service(address: &str) -> Self {
+            Self(address.to_owned())
+        }
+    }
+}
+
+use address::{CheckedAddress, ShippingAddress};
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ConfirmAddressOutcome {
+    Confirmed(CheckedAddress),
+    Corrected(CheckedAddress),
+    Unverified(ShippingAddress),
+    Cancelled,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ChangeShippingAddressError {
+    AddressNotVerified, // R4
+}
+
+/// The Uses block of Change Shipping Address, as code.
+pub fn address_change_for(
+    outcome: ConfirmAddressOutcome,
+) -> Result<Option<CheckedAddress>, ChangeShippingAddressError> {
+    match outcome {
+        ConfirmAddressOutcome::Confirmed(address) => Ok(Some(address)),
+        ConfirmAddressOutcome::Corrected(address) => Ok(Some(address)),
+        ConfirmAddressOutcome::Unverified(_) => Err(ChangeShippingAddressError::AddressNotVerified), // R4
+        ConfirmAddressOutcome::Cancelled => Ok(None), // nothing changes
+    }
+}
+```
+
+`pub(crate)` keeps the proof type's constructor out of other crates.
+Inside the crate, only the adapter of the address checking service may call it.
+
 ## Tests
 
 ```rust
@@ -366,6 +432,18 @@ mod tests {
     fn unit_quantity_limits() {
         assert!(UnitQuantity::create(1).is_ok() && UnitQuantity::create(1000).is_ok());
         assert!(UnitQuantity::create(0).is_err() && UnitQuantity::create(1001).is_err());
+    }
+
+    #[test]
+    fn change_shipping_address_maps_every_outcome() {
+        let typed = ShippingAddress::create("1 Main St").unwrap();
+        let checked = CheckedAddress::found_by_service("1 Main Street");
+        assert_eq!(address_change_for(ConfirmAddressOutcome::Confirmed(checked.clone())), Ok(Some(checked)));
+        assert_eq!(
+            address_change_for(ConfirmAddressOutcome::Unverified(typed)),
+            Err(ChangeShippingAddressError::AddressNotVerified)
+        );
+        assert_eq!(address_change_for(ConfirmAddressOutcome::Cancelled), Ok(None));
     }
 
     #[test]

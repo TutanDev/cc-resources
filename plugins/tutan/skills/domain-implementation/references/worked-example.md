@@ -34,6 +34,7 @@ _Avoid_: Item, row
 ## Place Order
 
 Command: Place Order
+Run by: a **Customer**.
 Input: **Order Form**
 Needs:
 - the product catalog: does a **Product Code** exist?
@@ -43,6 +44,9 @@ Emits:
 Refuses when:
 - R1: an **Order Line** names a **Product Code** that is not in the catalog.
 - R3: the **Order Form** has no **Order Line**.
+Ends in:
+- Placed: emits **Order Placed**.
+- Refused: R1 or R3.
 
 ### Steps
 
@@ -63,6 +67,10 @@ data Priced Order = Validated Order AND list of Priced Order Line AND Amount To 
 
 `QUESTIONS.md` holds `Q3`: the largest **Kilogram Quantity**.
 This example keeps to unit quantities, so `Q3` blocks nothing here.
+
+The entry is a smaller version of the one in the `WORKFLOWS.md` format, without the address check.
+It has one success outcome, so the workflow returns its events and needs no outcome union.
+No rule depends on which **Customer** places the order, so the workflow takes no actor parameter.
 
 ## Simple Types
 
@@ -210,6 +218,9 @@ The stubs are plain functions, because the dependencies are function types.
 | Needs: the product catalog | `CheckProductExists` |
 | Needs: the price list | `GetProductPrice`, and `PriceListUnavailable` when it fails |
 | Emits: **Order Placed** | `OrderPlaced`, case `Placed` |
+| Ends in: Placed | `Ok` with the events |
+| Ends in: Refused | `Err` with a `PlaceOrderError` |
+| Run by: a **Customer** | No parameter: no rule depends on who acts |
 | R1 | `UnknownProduct`, and the R1 test |
 | R3 | `NoOrderLines`, and the R3 test |
 | Step 1, Validate Order | `validateOrder` |

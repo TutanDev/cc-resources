@@ -1,6 +1,6 @@
 ---
 name: domain-discovery-v2
-description: "Discovers and documents a domain with the user: its language in GLOSSARY.md, its behaviour in WORKFLOWS.md, what is still unknown in QUESTIONS.md, and hard-to-reverse decisions as ADRs, challenging vague or conflicting terms as the conversation goes. Use when a feature or business process needs understanding before code, when terms are unclear or overloaded, when splitting bounded contexts or running event storming, or when writing or editing any of those files. Not for writing domain code: that is tutan:domain-implementation."
+description: "Discovers and documents a domain with the user: its language in GLOSSARY.md, its behavior in WORKFLOWS.md, what is still unknown in QUESTIONS.md, and hard-to-reverse decisions as ADRs, challenging vague or conflicting terms as the conversation goes. Use when a feature or business process needs understanding before code, when terms are unclear or overloaded, when splitting bounded contexts or running event storming, or when writing or editing any of those files. Not for writing domain code: that is tutan:domain-implementation."
 ---
 
 # Domain Discovery
@@ -39,6 +39,10 @@ The files link to each other by name, never by copy:
 - Every rule in `WORKFLOWS.md` has an ID (`R1`), which the code later names in its error cases and tests.
 - Every gap points at a question ID (`Q3`) where it blocks, until the answer replaces the ID.
 - Code that would look wrong without its reason points at an ADR (`ADR-0007`).
+- A workflow that uses a shared workflow says what each of its outcomes means, so a new outcome shows every workflow that must decide.
+
+`WORKFLOWS.md` is the catalog of every change the domain accepts, whoever starts it: a person, a scheduled job, an import or another system.
+A change that the code makes with no entry here is either a gap in the docs or a side door in the code.
 
 ### Where the Files Live
 
@@ -92,6 +96,24 @@ When a vague or overloaded word is about to become a term, a workflow step or a 
 Let a passing word go when nothing will be built on it.
 When several words need sharpening at once, ask about them together instead of stopping the user at each one.
 
+When the user describes something that has no name at all, say in one plain sentence what happens, then propose a name.
+Prefer a name that already means that thing to the domain experts or to developers over a new word.
+"Someone asks for a permanent change to the system" is a command, a word developers already know.
+
+### Name Commands After the Intent
+
+When the user describes a change as "update", "edit" or "save", ask what they are trying to do.
+"Update restaurant" can hide "rename", "relocate" and "change opening hours", and each has its own rules and its own outcomes.
+Give each intent its own command.
+The commands can share steps, and their names still record what the user meant.
+A record of what people did is only useful when it says what they meant to do.
+
+### Ask Who Runs It
+
+When more than one kind of actor can start a workflow, ask whether the rules and the outcomes are the same for each.
+An inspector may be trusted with a change that a restaurant owner can only propose for review.
+Different rules or outcomes for different actors usually mean two workflows.
+
 ### Test Relationships With Scenarios
 
 When the user describes how concepts relate, invent concrete scenarios that probe the boundaries.
@@ -141,21 +163,49 @@ Each step feeds the next.
    Follow each event back to what caused it and forward to what it triggers, as far as the input goes.
    Where the input stops, write a question instead of guessing what lies beyond.
 2. **Commands.**
-   For each event, name the request that causes it, in the imperative: "Place order".
+   For each event, name the request that causes it, in the imperative, after the user's intent: "Rename restaurant", not "Update restaurant".
    A command can be refused, and its event happens only when it succeeds.
    Some events have no command: they come from time or from an observation.
 3. **Workflows.**
    Group each command with the steps and events it leads to, and write each workflow in `WORKFLOWS.md`.
+   Write who runs it.
    Give every rule an ID and every refusal a rule.
-4. **Terms.**
+   List every way the workflow can end under **Ends in**, including the ways that are neither a success nor a refusal, such as "accepted, checked later".
+   Ask whether it can be finished in one sitting.
+   If it cannot, each state it waits in is a lifecycle stage with its own name.
+4. **Shared workflows.**
+   When the same steps appear in several workflows with different wording, recipients or results, write them once as a shared workflow with its own outcomes.
+   Each workflow that uses it says what each outcome means there.
+5. **Terms.**
    Add every noun the workflows put in bold to `GLOSSARY.md`, with the words to avoid.
-5. **Contexts.**
-   Split into bounded contexts only on evidence, as the next section says.
-6. **Questions.**
+6. **Contexts.**
+   Split into bounded contexts only on evidence, as a later section says.
+7. **Questions.**
    Add every unknown, conflict and assumption to `QUESTIONS.md`.
 
 Then show the user a short summary: the workflows found, the terms that were hardest to pin down, and the questions.
 Ask the questions that block a workflow first.
+
+## In an Existing Codebase
+
+The code and its history show where the model is missing a word, or where the code is missing a concept the model has.
+Look for these signals, and record each one with `file:line` or a link to the ticket or commit:
+
+- **A word with no home.**
+  The team uses a noun in tickets, pull requests, commit messages or the conversation, and neither the glossary nor the code has it.
+  Ask the user whether it is a term.
+- **A term with no type.**
+  The glossary has a term, and a search of the code finds no type with its name.
+  The concept is spread over primitives.
+  Tell the user, and leave the fix to `tutan:domain-implementation`.
+- **An avoided word in the code.**
+  A word listed under `_Avoid_` names a type, a function or a field.
+  The code and the docs have drifted.
+- **One process, copied.**
+  The same steps appear in several places with small differences in wording, recipients or results.
+  It is a candidate shared workflow.
+
+One signal is a question for the user, not a conclusion.
 
 ## Split Bounded Contexts on Evidence
 
@@ -177,8 +227,10 @@ The docs never finish: they change with the domain.
 A single workflow is ready for `tutan:domain-implementation` when:
 
 - [ ] Every term in bold in its entry has a glossary entry.
-- [ ] Its trigger, input, dependencies, events and steps are written.
+- [ ] Its trigger, input, dependencies, events and steps are written, and who runs it.
 - [ ] Every refusal has a rule with an ID.
+- [ ] **Ends in** lists every way it can end, including cancelling or giving up when the user can do either.
+- [ ] Every outcome of each shared workflow it uses has a meaning in this workflow.
 - [ ] Its data shapes state every constraint the user gave.
 - [ ] No open question blocks it, or the user accepted the gap.
 

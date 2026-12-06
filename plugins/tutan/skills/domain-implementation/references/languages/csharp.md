@@ -12,6 +12,7 @@ The snippets form one file, in order, and compile together with nullable referen
 - Records and Stages
 - Errors and Events
 - Workflows and Dependencies
+- Outcomes and Shared Workflows
 - Tests
 - What the Compiler Does Not Check
 
@@ -29,6 +30,7 @@ The snippets form one file, in order, and compile together with nullable referen
 | `Async<T>` | The project's task type: `Task<T>`, `ValueTask<T>`, or the engine's own |
 | `let x = step()?` | `if (!step().TryGet(out var x, out var error)) return Result.Fail(error);`, or LINQ query syntax for a straight chain |
 | A workflow factory | A static `Create` method that takes delegates and returns the workflow delegate |
+| A **Uses** block | A call to the shared outcome union's `Match`, with one argument per case |
 
 If the project already has a functional library, use its `Result`.
 If that `Result` has no type parameter for the error, keep the error union anyway, and convert each case to the library's error once, at the edge of the workflow, with a stable code per case.
@@ -362,6 +364,86 @@ public static class PlaceOrderWorkflow
 - Inside a module, pass delegates.
   Between modules, layers or assemblies, a contract can stay an interface, when the project's architecture says so.
 
+## Outcomes and Shared Workflows
+
+A shared workflow returns its outcome union.
+Give the union a `Match` with one parameter per case, and let each caller map every outcome through it.
+
+```csharp
+/// The address as the customer typed it, not blank.
+public sealed record ShippingAddress
+{
+    public string Value { get; }
+    private ShippingAddress(string value) => Value = value;
+
+    public static Result<ShippingAddress, string> Create(string? raw) =>
+        string.IsNullOrWhiteSpace(raw) ? Result.Fail("An address is required.") : new ShippingAddress(raw!);
+}
+
+/// Proof that the address checking service found the address.
+public sealed record CheckedAddress
+{
+    public string Value { get; }
+    private CheckedAddress(string value) => Value = value;
+
+    /// Only the adapter of the address checking service, in this assembly, calls this.
+    internal static CheckedAddress FoundByService(string address) => new(address);
+}
+
+public abstract record ConfirmAddressOutcome
+{
+    private ConfirmAddressOutcome() { }
+
+    public sealed record Confirmed(CheckedAddress Address) : ConfirmAddressOutcome;
+    public sealed record Corrected(CheckedAddress Address) : ConfirmAddressOutcome;
+    public sealed record Unverified(ShippingAddress Address) : ConfirmAddressOutcome;
+    public sealed record Cancelled : ConfirmAddressOutcome
+    {
+        public static readonly Cancelled Instance = new();
+    }
+
+    // One parameter per case: a new outcome breaks every caller at compile time.
+    public R Match<R>(
+        Func<Confirmed, R> confirmed,
+        Func<Corrected, R> corrected,
+        Func<Unverified, R> unverified,
+        Func<Cancelled, R> cancelled) => this switch
+    {
+        Confirmed c => confirmed(c),
+        Corrected c => corrected(c),
+        Unverified u => unverified(u),
+        Cancelled c => cancelled(c),
+        _ => throw new InvalidOperationException($"Unhandled {GetType().Name}"),
+    };
+}
+
+public delegate Task<ConfirmAddressOutcome> ConfirmAddress(ShippingAddress typed);
+
+public abstract record ChangeShippingAddressError
+{
+    private ChangeShippingAddressError() { }
+
+    public sealed record AddressNotVerified : ChangeShippingAddressError // R4
+    {
+        public static readonly AddressNotVerified Instance = new();
+    }
+}
+
+public static class ChangeShippingAddress
+{
+    // The Uses block of Change Shipping Address, as code.
+    public static Result<CheckedAddress?, ChangeShippingAddressError> AddressChangeFor(ConfirmAddressOutcome outcome) =>
+        outcome.Match<Result<CheckedAddress?, ChangeShippingAddressError>>(
+            confirmed: c => c.Address,
+            corrected: c => c.Address,
+            unverified: _ => Result.Fail<ChangeShippingAddressError>(ChangeShippingAddressError.AddressNotVerified.Instance), // R4
+            cancelled: _ => new Result<CheckedAddress?, ChangeShippingAddressError>.Ok(null)); // nothing changes
+}
+```
+
+`internal` keeps the proof type's constructor out of other assemblies.
+Inside the assembly, only the adapter of the address checking service may call it.
+
 ## Tests
 
 Write these with the project's test framework.
@@ -393,6 +475,14 @@ public static class PlaceOrderTests
 
         Expect(UnitQuantity.Create(1).TryGet(out _, out _) && UnitQuantity.Create(1000).TryGet(out _, out _), "1 and 1000 are unit quantities");
         Expect(!UnitQuantity.Create(0).TryGet(out _, out _) && !UnitQuantity.Create(1001).TryGet(out _, out _), "0 and 1001 are not");
+
+        Expect(ShippingAddress.Create("1 Main St").TryGet(out var typed, out _), "a typed address is accepted");
+        Expect(ChangeShippingAddress.AddressChangeFor(new ConfirmAddressOutcome.Unverified(typed)) is
+                Result<CheckedAddress?, ChangeShippingAddressError>.Err { Error: ChangeShippingAddressError.AddressNotVerified },
+            "R4: an unverified address refuses the change");
+        Expect(ChangeShippingAddress.AddressChangeFor(ConfirmAddressOutcome.Cancelled.Instance) is
+                Result<CheckedAddress?, ChangeShippingAddressError>.Ok { Value: null },
+            "a cancelled check changes nothing");
     }
 }
 ```

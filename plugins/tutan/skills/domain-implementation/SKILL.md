@@ -1,6 +1,6 @@
 ---
 name: domain-implementation
-description: "Implements a domain in code through the type system, in any typed language: constrained types with smart constructors, unions that make illegal states unrepresentable, one type per lifecycle stage, errors as values, and workflows as pure functions with explicit dependencies. Reads GLOSSARY.md and WORKFLOWS.md when the project has them and names every type after them. Use when writing or refactoring domain types, entities, value objects or aggregates, implementing a business workflow, use case or command handler, or fixing a type that lets an impossible state through. Not for documenting the domain (tutan:domain-discovery-v2) or for DTOs and persistence."
+description: "Implements a domain in code through the type system, in any typed language: constrained types with smart constructors, unions that make illegal states unrepresentable, one type per lifecycle stage, errors as values, every way a workflow ends as a named outcome, and workflows as pure functions with explicit dependencies. Reads GLOSSARY.md and WORKFLOWS.md when the project has them and names every type after them. Use when writing or refactoring domain types, entities, value objects or aggregates, implementing a business workflow, use case or command handler, or fixing a type that lets an impossible state through. Not for documenting the domain (tutan:domain-discovery-v2) or for DTOs and persistence."
 ---
 
 # Domain Implementation
@@ -96,6 +96,10 @@ Recording the answer in the docs is the job of `tutan:domain-discovery-v2`: load
 | A constraint with a question, `? (Q3)` | The known part only, and a comment that cites `Q3` |
 | A lifecycle stage | Its own type, named as the docs name it |
 | A workflow | A function type named after its command |
+| **Run by** | The actor, a parameter that the trusted boundary supplies, when the rules or the records depend on who acts |
+| An outcome under **Ends in** | A case of the workflow's outcome union, or of its error union for refusals |
+| A shared workflow | A function that returns its own outcome union and decides nothing about what the outcomes mean |
+| A **Uses** block | A `match` on the shared workflow's outcomes, with one arm per outcome and no catch-all |
 | A step | A function from the step's input stage to its output stage |
 | An entry under **Needs** | A function type, passed in as a dependency |
 | An event under **Emits** | A record named in the past tense, and a case of the workflow's event union |
@@ -107,44 +111,12 @@ A public domain type with no glossary term is a signal.
 Either the glossary misses a term, and you ask, or the type is technical and belongs outside the domain module.
 Technical stage names such as `Unvalidated` or `Checked` are the one exception: they mark how far a domain thing has been checked, and need no entry.
 
-### An Example
+[references/worked-example.md](references/worked-example.md) follows one workflow through this table, from the glossary and its `WORKFLOWS.md` entry to a tested workflow.
 
-From the docs:
+## Find the Types Hiding in Existing Code
 
-```md
-**Order Line**: One product and its quantity within an **Order**.
-
-## Place Order
-Input: **Order Form**
-Needs:
-- the product catalog: does a **Product Code** exist?
-Refuses when:
-- R1: an **Order Line** names a **Product Code** that is not in the catalog.
-- R3: the **Order Form** has no **Order Line**.
-
-data Unit Quantity = whole number from 1 to 1000
-data Kilogram Quantity = decimal from 0.05 to ? (Q3)
-data Validated Order = Customer Info AND ... AND at least one Validated Order Line
-```
-
-To the types:
-
-```
-type UnitQuantity = private Int                 // 1 to 1000
-type KilogramQuantity = private Decimal         // at least 0.05. Upper bound open: Q3
-type ValidatedOrder = { customerInfo: CustomerInfo, ..., lines: NonEmptyList<ValidatedOrderLine> }
-
-type CheckProductExists = fn(ProductCode) -> Bool
-
-type PlaceOrderError =
-    | UnknownProduct(code: ProductCode)                 // R1
-    | NoOrderLines                                      // R3
-    | InvalidField(field: String, reason: String)       // the form failed a constrained type
-
-type PlaceOrder = fn(OrderForm) -> Async<Result<List<PlaceOrderEvent>, PlaceOrderError>>
-```
-
-[references/worked-example.md](references/worked-example.md) carries this example from the docs to a tested workflow.
+When the domain lives in primitives, flags and copied code, read [references/finding-hidden-types.md](references/finding-hidden-types.md) before you change it.
+It lists the signals that point at a missing type, how to record the evidence, and how to move the code over one feature at a time without changing its behavior.
 
 ## Choose the Construct
 
@@ -242,7 +214,7 @@ Give each workflow one error union, in domain words:
 |---|---|
 | A refusal by a rule (`R1`) | One case per rule, citing its ID |
 | Input that fails a constrained type | A case that names the field and the reason |
-| A dependency that fails, such as a service that is down | One case per dependency, named after it. The workflow entry says whether the business treats it differently. |
+| A dependency that fails, such as a service that is down | One case per dependency, named after it, unless the workflow's **Ends in** makes that failure an outcome |
 | A defect: a broken invariant, an unhandled case | Not a value. Throw or panic, because no caller can recover. |
 
 - Error cases may carry primitives.
@@ -251,6 +223,49 @@ Give each workflow one error union, in domain words:
   Never fold "not found" and "blank" into one, because the caller and the tests must tell them apart.
 - If the project's `Result` type has no typed error, keep the union in the domain anyway, and convert it once, at the edge, with a stable code per case.
   The language references show how.
+
+### Name Every Way a Workflow Ends
+
+When a workflow can succeed in more than one way, return a union of its outcomes inside the `Result`:
+
+```
+type PlaceOrderOutcome =
+    | Placed(events: List<PlaceOrderEvent>)
+    | PlacedAddressUnchecked(events: List<PlaceOrderEvent>)   // ADR-0004: the address service did not answer
+    | NotPlaced                                               // the customer cancelled the address check
+type PlaceOrder = fn(OrderForm) -> Async<Result<PlaceOrderOutcome, PlaceOrderError>>
+```
+
+- Refusals stay in the error union, so `?` still ends the workflow at the first one.
+- Every other ending is a case of the outcome union, so each caller must decide what it means.
+  An ending that only a log line or a `null` reports is one the caller can ignore without noticing.
+- A workflow with one success outcome keeps returning its events.
+
+### Shared Workflows Return Outcomes, Callers Give Them Meaning
+
+A shared workflow records what happened and returns one of its outcomes.
+It never emits the caller's events or sends the caller's commands, because each caller means something different by the same outcome:
+
+```
+type ConfirmAddressOutcome =
+    | Confirmed(CheckedAddress)
+    | Corrected(CheckedAddress)
+    | Unverified(ShippingAddress)
+    | Cancelled
+type ConfirmAddress = fn(ShippingAddress) -> Async<ConfirmAddressOutcome>
+
+// The Uses block of Change Shipping Address, as code.
+fn addressChangeFor(outcome: ConfirmAddressOutcome) -> Result<Option<CheckedAddress>, ChangeShippingAddressError> =
+    match outcome {
+        Confirmed(address) => Ok(Some(address)),
+        Corrected(address) => Ok(Some(address)),
+        Unverified(_) => Err(AddressNotVerified),       // R4
+        Cancelled => Ok(None),                           // nothing changes
+    }
+```
+
+Map the outcomes with a `match` that has one arm per outcome and no catch-all, or with a record that has one field per outcome.
+When the shared workflow gains an outcome, the build then fails at every caller, and the list under **Shared: used by** in `WORKFLOWS.md` names the same callers.
 
 ### Workflows Are Functions
 
@@ -266,9 +281,19 @@ fn placeOrder(checkProductExists: CheckProductExists, getProductPrice: GetProduc
 ```
 
 - Dependencies are parameters, never globals or service locators, so a test can pass a stub function.
+- Pass the one question a step asks, such as `CheckProductExists`, not the repository or service that can answer every question.
+  The signature then says exactly what the step reads, and a test stubs one function.
+  Never pass a capability "just in case": the whole database, the request, the app.
 - The function that builds the workflow runs once, in the composition root: the one place that knows the real database, clock and services.
 - Each step is small and does one stage change.
   The workflow composes the steps and does nothing else.
+- One command per intent.
+  "Rename restaurant" and "relocate restaurant" are two workflows even when they share a step.
+  The shared code is a step function, never a merged command, so each intent keeps its own name, rules and tests.
+- Every change to domain state goes through a workflow, including changes started by scheduled jobs, imports and admin tools.
+  A write path around the workflows skips their rules.
+- When a workflow needs a new kind of dependency, such as a new outside service, add its function type and its adapter in one change, and the workflow in the next.
+  A new capability and a new feature in the same change double what can go wrong, and hide which one caused a failure.
 
 ### Parse the Raw Input First
 
@@ -283,6 +308,10 @@ Its first step turns every ID and value into its constrained type, before any lo
 
 An inline guard such as `if raw.isBlank() then null else find(raw)` is not this step.
 The raw string flows on, and no type records that it was checked.
+
+When the rules or the records depend on who acts, the actor is a parameter of its own, which the trusted boundary supplies from the session or the message's authenticated sender: `fn(actor: Inspector, form: InspectionForm)`.
+Never read the actor from the raw input, because a client can write anything there.
+When two kinds of actor get different rules, give each its own type, or its own workflow when the outcomes differ too.
 
 ### Read First, Decide Pure, Write Last
 
@@ -305,6 +334,9 @@ fn payInvoice(loadUnpaidInvoice: LoadUnpaidInvoice, today: GetToday, save: SaveI
 - A read that needs an earlier read's result follows that read, still before the decision.
 - A query that a step needs for its own check, such as `checkProductExists` in validation, stays a parameter of that step.
   What this rule forbids is a store or clock call between two rule checks.
+- The decision returns what to change as a value: the new state, the events, or both.
+  The shell writes that value.
+  The write is then in one place, and what was decided can be tested, logged or audited before anything is written.
 
 ### Compose the Steps
 
@@ -322,6 +354,7 @@ fn payInvoice(loadUnpaidInvoice: LoadUnpaidInvoice, today: GetToday, save: SaveI
 Consume a union with a `match` that names every case, and no catch-all arm.
 A catch-all arm hides the next case that someone adds.
 If the language does not check that a `match` is complete, make the fallback arm report a defect, and give widely used unions a `match` function with one parameter per case: then adding a case breaks every caller at compile time.
+In a language with no compile-time check at all, check when the module loads, or in a test that walks every workflow's outcomes and every **Uses** mapping.
 
 ### Performance-Sensitive Code
 
@@ -351,5 +384,12 @@ In code that runs per frame or per message at high rates, keep the rules that co
 - [ ] The first step parses the raw input into constrained types and refuses bad fields as values.
 - [ ] The workflow reads first, decides in a pure function, and writes last.
 - [ ] Every rule ID has an error case and a test, and every error case has a rule, a field or a dependency behind it.
+- [ ] Every ending under **Ends in** is a case of the outcome union or the error union.
+- [ ] Every use of a shared workflow handles each of its outcomes, with no catch-all.
+- [ ] Each command is named after one intent.
+- [ ] The actor comes from the trusted boundary, never from the input.
+- [ ] Each dependency is the narrowest function its step needs.
+- [ ] The decision returns the change as a value, and only the shell writes it.
+- [ ] Every change to domain state goes through a workflow.
 - [ ] Dependencies are parameters, and only the composition root knows the real ones.
 - [ ] Every `match` on a union handles every case, with no catch-all arm.

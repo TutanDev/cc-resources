@@ -12,6 +12,7 @@ The snippets form one module, in order, and compile together.
 - Unions and Complete Matches
 - Errors and Events
 - Workflows and Dependencies
+- Outcomes and Shared Workflows
 - Tests
 - What the Compiler Does Not Check
 
@@ -29,6 +30,7 @@ The snippets form one module, in order, and compile together.
 | `Async<T>` | `Promise<T>` |
 | `let x = step()?` | `const x = step(); if (!x.ok) return x;` |
 | A workflow factory | A function that takes the dependencies and returns an `async` arrow function |
+| A **Uses** block | `handle(outcome, { CaseA: ..., CaseB: ... })`, with one key per case |
 
 If the project uses `neverthrow` or `Effect`, use its `Result` or `Effect` instead of the type below.
 Their `safeTry` and `Effect.gen` give a shorter form of `?`.
@@ -258,6 +260,58 @@ export const placeOrder =
 
 The composition root calls `placeOrder` once, with the real catalog and price list, and hands the returned function to the request handler.
 
+## Outcomes and Shared Workflows
+
+A shared workflow returns its outcome union.
+Each caller maps every outcome through `handle`, whose handler record must have one key per case.
+
+```ts
+// The address as the customer typed it, not blank.
+export type ShippingAddress = Brand<string, "ShippingAddress">;
+export const ShippingAddress = {
+  create(raw: string): Result<ShippingAddress, string> {
+    return raw.trim().length > 0 ? ok(raw as ShippingAddress) : err("An address is required.");
+  },
+};
+
+// Proof that the address checking service found the address: only its adapter builds one.
+export type CheckedAddress = Brand<string, "CheckedAddress">;
+
+export type ConfirmAddressOutcome =
+  | { readonly kind: "Confirmed"; readonly address: CheckedAddress }
+  | { readonly kind: "Corrected"; readonly address: CheckedAddress }
+  | { readonly kind: "Unverified"; readonly address: ShippingAddress }
+  | { readonly kind: "Cancelled" };
+
+export type ConfirmAddress = (typed: ShippingAddress) => Promise<ConfirmAddressOutcome>;
+
+// One handler per case: a missing key or an extra one fails the build.
+export type Handlers<O extends { readonly kind: string }, R> = {
+  readonly [K in O["kind"]]: (outcome: Extract<O, { readonly kind: K }>) => R;
+};
+
+export function handle<O extends { readonly kind: string }, R>(outcome: O, handlers: Handlers<O, R>): R {
+  const handler = handlers[outcome.kind as O["kind"]] as (o: O) => R;
+  return handler(outcome);
+}
+
+export type ChangeShippingAddressError = { readonly kind: "AddressNotVerified" }; // R4
+
+// The Uses block of Change Shipping Address, as code.
+export const addressChangeFor = (
+  outcome: ConfirmAddressOutcome,
+): Result<CheckedAddress | undefined, ChangeShippingAddressError> =>
+  handle<ConfirmAddressOutcome, Result<CheckedAddress | undefined, ChangeShippingAddressError>>(outcome, {
+    Confirmed: o => ok(o.address),
+    Corrected: o => ok(o.address),
+    Unverified: () => err({ kind: "AddressNotVerified" }), // R4
+    Cancelled: () => ok(undefined), // nothing changes
+  });
+```
+
+A `switch` with `assertNever` works as well.
+The handler record reads closer to a **Uses** block, and it cannot fall through.
+
 ## Tests
 
 ```ts
@@ -277,6 +331,12 @@ export async function placeOrderTests(): Promise<void> {
   // Unit Quantity limits
   assert.ok(UnitQuantity.create(1).ok && UnitQuantity.create(1000).ok);
   assert.ok(!UnitQuantity.create(0).ok && !UnitQuantity.create(1001).ok && !UnitQuantity.create(1.5).ok);
+
+  // Change Shipping Address maps every outcome of Confirm Address
+  const typed = ShippingAddress.create("1 Main St");
+  assert.ok(typed.ok);
+  assert.deepEqual(addressChangeFor({ kind: "Unverified", address: typed.value }), err({ kind: "AddressNotVerified" }));
+  assert.deepEqual(addressChangeFor({ kind: "Cancelled" }), ok(undefined));
 }
 ```
 

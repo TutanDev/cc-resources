@@ -13,6 +13,7 @@ The snippets form one file, in order, and compile together.
 - Records and Stages
 - Errors and Events
 - Workflows and Dependencies
+- Outcomes and Shared Workflows
 - Tests
 - What the Compiler Does Not Check
 
@@ -29,6 +30,7 @@ The snippets form one file, in order, and compile together.
 | `Async<T>` | `Async<'T>`, or `Task<'T>` where the project uses tasks |
 | `let x = step()?` | `let! x = step()` inside a `result { }` or `asyncResult { }` block |
 | A workflow factory | A function whose first parameters are the dependencies, partially applied in the composition root |
+| A **Uses** block | A `match` on the shared workflow's outcome union, with no `_` arm |
 
 ## Result and Its Builders
 
@@ -258,6 +260,45 @@ let placeOrder (check: CheckProductExists) (getPrice: GetProductPrice) : PlaceOr
 
 The composition root partially applies the real dependencies once: `let placeOrderHandler = placeOrder catalog.Contains priceList.PriceOf`.
 
+## Outcomes and Shared Workflows
+
+A shared workflow returns its outcome union.
+Each caller maps every outcome with a `match` that has no `_` arm.
+
+```fsharp
+/// The address as the customer typed it, not blank.
+type ShippingAddress = private ShippingAddress of string
+
+module ShippingAddress =
+    let create (raw: string) =
+        if System.String.IsNullOrWhiteSpace raw then Error "An address is required." else Ok(ShippingAddress raw)
+
+/// Proof that the address checking service found the address.
+type CheckedAddress = private CheckedAddress of string
+
+module CheckedAddress =
+    /// Only the adapter of the address checking service, in this assembly, calls this.
+    let internal foundByService (address: string) = CheckedAddress address
+
+type ConfirmAddressOutcome =
+    | Confirmed of CheckedAddress
+    | Corrected of CheckedAddress
+    | Unverified of ShippingAddress
+    | Cancelled
+
+type ConfirmAddress = ShippingAddress -> Async<ConfirmAddressOutcome>
+
+type ChangeShippingAddressError = AddressNotVerified // R4
+
+/// The Uses block of Change Shipping Address, as code.
+let addressChangeFor outcome : Result<CheckedAddress option, ChangeShippingAddressError> =
+    match outcome with
+    | Confirmed address -> Ok(Some address)
+    | Corrected address -> Ok(Some address)
+    | Unverified _ -> Error AddressNotVerified // R4
+    | Cancelled -> Ok None // nothing changes
+```
+
 ## Tests
 
 Write these with the project's test framework.
@@ -284,6 +325,12 @@ module PlaceOrderTests =
         let isOk = function Ok _ -> true | Error _ -> false
         if not (isOk (UnitQuantity.create 1) && isOk (UnitQuantity.create 1000)) then failwith "1 and 1000 are unit quantities"
         if isOk (UnitQuantity.create 0) || isOk (UnitQuantity.create 1001) then failwith "0 and 1001 are not"
+
+        match ShippingAddress.create "1 Main St" with
+        | Ok typed ->
+            if addressChangeFor (Unverified typed) <> Error AddressNotVerified then failwith "R4: an unverified address refuses"
+        | Error e -> failwith e
+        if addressChangeFor Cancelled <> Ok None then failwith "a cancelled check changes nothing"
 ```
 
 ## What the Compiler Does Not Check
