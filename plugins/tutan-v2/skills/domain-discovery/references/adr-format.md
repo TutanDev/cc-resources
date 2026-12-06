@@ -8,7 +8,6 @@ Create the folder with the first ADR.
 ## Contents
 
 - Template
-- When to Offer an ADR
 - What Qualifies
 - When a Decision Changes
 
@@ -28,19 +27,9 @@ Add these sections only when they carry something:
 - **Considered Options**: when the rejected alternatives are worth remembering.
 - **Consequences**: when a downstream effect is not obvious.
 
-## When to Offer an ADR
-
-All three must be true:
-
-1. **Hard to reverse**: changing your mind later costs real time.
-2. **Surprising without context**: a reader of the code will wonder why it was done this way.
-3. **A real trade-off**: there were genuine alternatives, and one was picked for specific reasons.
-
-An easy-to-reverse decision needs no record, because you will just reverse it.
-An unsurprising one raises no question.
-A decision with no real alternative has nothing to record beyond "we did the obvious thing".
-
 ## What Qualifies
+
+These kinds of decision pass the three-part bar in `SKILL.md` most often:
 
 - **The shape of the system**: "The write model is event-sourced and the read model is projected into Postgres."
 - **How contexts talk**: "Ordering and Billing exchange domain events, never synchronous calls."

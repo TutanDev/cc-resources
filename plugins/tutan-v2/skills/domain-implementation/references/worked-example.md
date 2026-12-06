@@ -1,6 +1,6 @@
 # Worked Example: Place Order
 
-This example follows one workflow from the domain docs to tested code, in the notation of `SKILL.md`.
+This example follows one workflow from the domain docs to tested code, in the pseudocode of `SKILL.md`.
 It comes from the order-taking domain of *Domain Modeling Made Functional*.
 
 ## Contents
@@ -62,7 +62,7 @@ data Widget Code = "W" then 4 digits
 data Gizmo Code = "G" then 3 digits
 data Unit Quantity = whole number from 1 to 1000
 data Validated Order = Order Id AND at least one Validated Order Line
-data Priced Order = Validated Order AND list of Priced Order Line AND Amount To Bill
+data Priced Order = Order Id AND at least one Priced Order Line AND Amount To Bill
 ```
 
 `QUESTIONS.md` holds `Q3`: the largest **Kilogram Quantity**.

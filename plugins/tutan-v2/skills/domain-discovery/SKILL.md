@@ -7,9 +7,6 @@ description: "Discovers and documents a domain with the user: its language in GL
 
 Build and sharpen the domain model while you talk with the user, and write it down the moment a piece of it settles.
 This is the active discipline: challenge terms, invent edge-case scenarios, find what nobody knows yet, and record each answer where the next reader looks for it.
-Reading `GLOSSARY.md` for names is not this skill.
-Any skill can do that.
-Load this skill when the model itself changes.
 
 The docs are the specification that `tutan-v2:domain-implementation` turns into types.
 They are where people agree on the domain, and the types are where the code enforces it.
@@ -47,36 +44,11 @@ A change that the code makes with no entry here is either a gap in the docs or a
 
 ### Where the Files Live
 
-Most repositories hold one bounded context:
-
-```
-/
-├── GLOSSARY.md
-├── WORKFLOWS.md
-├── QUESTIONS.md
-└── docs/
-    └── adr/
-        └── 0001-event-sourced-orders.md
-```
-
-When a `CONTEXT-MAP.md` exists at the root, the repository has several contexts, and the map says where each one keeps its files:
-
-```
-/
-├── CONTEXT-MAP.md
-├── docs/adr/                  ← decisions that span contexts
-└── src/
-    ├── ordering/
-    │   ├── GLOSSARY.md
-    │   ├── WORKFLOWS.md
-    │   ├── QUESTIONS.md
-    │   └── docs/adr/
-    └── billing/
-        └── ...
-```
-
-A `GLOSSARY-MAP.md` from an earlier convention is a context map under another name.
-Read it as one, and keep its name.
+Most repositories hold one bounded context, with `GLOSSARY.md`, `WORKFLOWS.md` and `QUESTIONS.md` at the root and ADRs in `docs/adr/`.
+When a `CONTEXT-MAP.md` exists at the root, the repository has several contexts.
+The map links to each context's folder, which holds the same three files and its own `docs/adr/`.
+Decisions that span contexts stay in the root `docs/adr/`.
+A `GLOSSARY-MAP.md` from an earlier convention is a context map under another name: read it as one, and keep its name.
 
 Create each file the first time it has content, not before.
 When the current topic belongs to one context of several, work in that context's files.
@@ -154,35 +126,20 @@ A record of every small choice buries the few that matter.
 
 ## From Requirements or a Document
 
-When the user hands over requirements, a business description or interview notes, work through them in this order.
-Each step feeds the next.
+When the user hands over requirements, a business description or interview notes, event-storm them in this order, each step feeding the next:
 
-1. **Events.**
-   List every business event the input states or implies, in the past tense: "Order placed", "Payment received".
-   Include time-based triggers ("Month-end close") and observed ones ("Stock below threshold").
-   Leave out technical events such as "Row inserted" or "Message queued".
-   Follow each event back to what caused it and forward to what it triggers, as far as the input goes.
+1. **Events**, in the past tense, including time-based ones ("Month-end close") and observed ones ("Stock below threshold").
+   Leave out technical events such as "Row inserted".
+   Follow each event back to its cause and forward to what it triggers, as far as the input goes.
    Where the input stops, write a question instead of guessing what lies beyond.
-2. **Commands.**
-   For each event, name the request that causes it, in the imperative, after the user's intent: "Rename restaurant", not "Update restaurant".
-   A command can be refused, and its event happens only when it succeeds.
-   Some events have no command: they come from time or from an observation.
-3. **Workflows.**
-   Group each command with the steps and events it leads to, and write each workflow in `WORKFLOWS.md`.
-   Write who runs it.
-   Give every rule an ID and every refusal a rule.
-   List every way the workflow can end under **Ends in**, including the ways that are neither a success nor a refusal, such as "accepted, checked later".
-   Ask whether it can be finished in one sitting.
-   If it cannot, each state it waits in is a lifecycle stage with its own name.
-4. **Shared workflows.**
-   When the same steps appear in several workflows with different wording, recipients or results, write them once as a shared workflow with its own outcomes.
-   Each workflow that uses it says what each outcome means there.
-5. **Terms.**
-   Add every noun the workflows put in bold to `GLOSSARY.md`, with the words to avoid.
-6. **Contexts.**
-   Split into bounded contexts only on evidence, as a later section says.
-7. **Questions.**
-   Add every unknown, conflict and assumption to `QUESTIONS.md`.
+2. **Commands**, named after the user's intent: "Rename restaurant", not "Update restaurant".
+3. **Workflows**, in `WORKFLOWS.md`, each with who runs it and a rule ID for every refusal.
+   List every way a workflow ends under **Ends in**, including endings that are neither a success nor a refusal, such as "accepted, checked later".
+   If a workflow cannot be finished in one sitting, each state it waits in is a lifecycle stage with its own name.
+4. **Shared workflows**, for the same steps repeated in several workflows with different wording, recipients or results.
+5. **Terms**: every noun the workflows put in bold, in `GLOSSARY.md`, with the words to avoid.
+6. **Contexts**, split only on evidence, as [Split Bounded Contexts on Evidence](#split-bounded-contexts-on-evidence) says.
+7. **Questions**: every unknown, conflict and assumption, in `QUESTIONS.md`.
 
 Then show the user a short summary: the workflows found, the terms that were hardest to pin down, and the questions.
 Ask the questions that block a workflow first.

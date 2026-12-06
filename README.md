@@ -37,7 +37,7 @@ claude plugin install tutan-v2@cc-resources
 | Skill | Role |
 |---|---|
 | `domain-discovery` | Documents a domain with the user in `GLOSSARY.md`, `WORKFLOWS.md`, `QUESTIONS.md` and ADRs, and challenges vague terms as the conversation goes |
-| `domain-implementation` | Turns those docs into constrained types, unions, outcome unions and pure workflows, with references for C#, F#, TypeScript and Rust |
+| `domain-implementation` | Turns those docs into constrained types, unions, outcome unions and pure workflows in any typed language, and lists where each language's compiler stops checking |
 
 With both plugins installed, `tutan:domain-discovery` and `tutan-v2:domain-discovery` answer the same requests.
 Install one or the other until version 2 replaces the DMF skills.

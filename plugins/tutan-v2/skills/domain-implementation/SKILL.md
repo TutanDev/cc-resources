@@ -6,86 +6,17 @@ description: "Implements a domain in code through the type system, in any typed 
 # Domain Implementation
 
 Encode the domain in types, so the compiler checks what the domain docs say.
-The docs state what the domain is.
-The types make it impossible for the code to say anything else.
 
-## Why the Type System Carries the Domain
-
-- **A type checks every value, a test checks a few.**
-  A test proves that the examples it tried behave.
-  A type proves that no value outside the rule can exist, in every code path, on every build.
-- **An illegal state that cannot be built needs no check.**
-  When a paid invoice without a payment date cannot be constructed, no function has to guard against it, and no future change can forget to.
-- **Names from the glossary keep the code and the conversation in step.**
-  A domain expert can read a signature such as `PlaceOrder: fn(OrderForm) -> Result<List<PlaceOrderEvent>, PlaceOrderError>`.
-  When the talk and the code drift apart, a type name stops matching a glossary term, and the drift becomes visible.
-- **Effects in signatures tell the caller what can happen.**
-  A function that returns `Result` can fail, and one that returns `Async` waits on something.
-  Nothing is hidden in an exception the signature does not mention.
-
-The price is more types and a conversion at every edge.
-Pay it in the domain core.
-Code at the edges, such as UI, serialization, engine callbacks and framework glue, keeps the platform's own types and converts at the boundary.
-
-### Push Every Fact Up
-
-| A fact lives in | Checked by |
-|---|---|
-| A type | The compiler, on every build |
-| A `create` function or a test | Only the cases someone wrote |
-| A doc or a comment | Nothing |
-| Someone's memory | Nothing |
-
-If you know a fact, the types should know it.
 Put each fact as high as it fits: in a type, otherwise in `create`, otherwise in a test that cites its rule ID.
-`GLOSSARY.md` and `WORKFLOWS.md` are where people agree on the domain, not where it is enforced, so a fact that lives only there is unchecked.
+A fact that lives only in `GLOSSARY.md`, `WORKFLOWS.md`, a comment or someone's memory is checked by nothing.
 A comment that states a rule, or a test that feeds in a shape the domain forbids, marks a fact that a type could hold.
 
-## Notation
+Pay for the extra types in the domain core only.
+Code at the edges, such as UI, serialization, engine callbacks and framework glue, keeps the platform's own types and converts at the boundary.
 
-This skill writes code in a small typed notation.
-Before you write real code, read the reference for the language you write in:
-
-- [C#](references/languages/csharp.md)
-- [F#](references/languages/fsharp.md)
-- [TypeScript](references/languages/typescript.md)
-- [Rust](references/languages/rust.md)
-- [Python, Kotlin, Java and Go](references/languages/other-languages.md), in short
-
-For another language, map the constructs below onto its nearest feature that the compiler checks.
-Where it has none, use the closest encoding and say once, in a comment at the type, what the compiler no longer guarantees.
-The project's own conventions win over the reference defaults: its `CLAUDE.md`, its architecture notes, its functional library and the domain code it already has.
-
-```
-type UnitQuantity = private Int                      // constrained: only create builds one
-fn UnitQuantity.create(raw: Int) -> Result<UnitQuantity, String>
-fn UnitQuantity.value(q: UnitQuantity) -> Int
-
-type CustomerInfo = { name: PersonalName, email: EmailAddress }     // AND: a record
-
-type OrderQuantity =                                 // OR: a union
-    | Units(UnitQuantity)
-    | Kilograms(KilogramQuantity)
-
-type CheckProductExists = fn(ProductCode) -> Bool    // a function type
-type PlaceOrder = fn(OrderForm) -> Async<Result<List<PlaceOrderEvent>, PlaceOrderError>>
-```
-
-| Construct | Meaning |
-|---|---|
-| `Int`, `Decimal`, `String`, `Bool`, `Date` | Primitives |
-| `Option<T>` | `Some(value)` or `None` |
-| `Result<T, E>` | `Ok(value)` or `Err(error)` |
-| `List<T>`, `NonEmptyList<T>` | Zero or more, one or more |
-| `Async<T>` | A value that arrives later |
-| `let x = step(a)?` | If `step` returns `Err`, return that error from the enclosing function now. Otherwise `x` is the value. |
-| `x.await` | Waits for an `Async` value |
-| `r.map(f)`, `r.bind(f)` | Transform the `Ok` value, or chain a step that itself returns a `Result` |
-| `o.okOr(e)` | Turns `None` into `Err(e)` and `Some(v)` into `Ok(v)` |
-| `r.mapErr(f)` | Converts the error of `r`, so it fits the enclosing function's error type |
-| `match v { Units(q) => ..., Kilograms(k) => ... }` | Handles every case. The compiler refuses a missing one. |
-| `collectAll(r1, r2)` | `Ok((v1, v2))` when every result is `Ok`, otherwise `Err` with every error, not only the first |
-| `traverse(items, f)` | Applies `f`, which returns a `Result`, to each item. Returns `Ok` with every value, or the first `Err`. |
+The examples are Rust-like pseudocode, where `private` marks a type that only its `create` builds.
+Write real code the way the project already does: its `CLAUDE.md`, its architecture notes, its functional library and its domain code win over the defaults here.
+[Language Pitfalls](#language-pitfalls) lists where each compiler stops checking.
 
 ## Start From the Domain Docs
 
@@ -93,12 +24,11 @@ Look for `GLOSSARY.md`, `WORKFLOWS.md`, `QUESTIONS.md` and `docs/adr/`, at the r
 When they exist, they are the specification: read the glossary entries and the workflow entry that the task touches before you write a type.
 When they do not exist, take the domain from the request and the code, and use the user's words for names.
 
-When the code needs a term, a rule or a constraint that the docs do not have, or when the code and the docs disagree, ask the user.
-Do not decide it in code.
+When the code needs a term, a rule or a constraint that the docs do not have, or when the code and the docs disagree, ask the user instead of deciding it in code.
 Recording the answer in the docs is the job of `tutan-v2:domain-discovery`: load it beside this skill when the docs must change.
 
 For a new domain or a change to core types, show the user the types before you implement them.
-They are shorter than the English, they leave less room for two readings, and they are the specification to review.
+They are shorter than the English, and they are the specification to review.
 For a small change that fits the existing types, go on without waiting.
 When nobody can answer a question, as in an unattended run, pick an assumption, record it in `QUESTIONS.md` as `Assumed:`, and keep it inside one type, so that changing it later touches one place.
 
@@ -138,127 +68,61 @@ Technical stage names such as `Unvalidated` or `Checked` are the one exception: 
 When the domain lives in primitives, flags and copied code, read [references/finding-hidden-types.md](references/finding-hidden-types.md) before you change it.
 It lists the signals that point at a missing type, how to record the evidence, and how to move the code over one feature at a time without changing its behavior.
 
-## Choose the Construct
+## Pick Each Field's Type
 
-Ask these questions about each concept, in order:
-
-| Question | Construct |
-|---|---|
-| Is it a single value with rules, such as an ID, an email or a quantity? | A constrained type |
-| Is it several values that always go together? | A record |
-| Is it exactly one of several alternatives? | A union |
-| Does it keep its identity while its data changes? | An entity: a record with an ID, equal by ID only |
-| Is it defined by its values alone? | A value object: a record, equal by value |
-| Must several entities change together to stay consistent? | An aggregate: one root entity that owns the others |
-| Is it something that happens? | A workflow: a function type |
-
-Then pick the type of each field, in this order, and stop at the first that fits:
+Take one field at a time, and stop at the first step that fits:
 
 1. A precise type that the language or the project already has, such as a date, a URI or a UUID type.
 2. A union, when you can list every allowed value.
 3. New types, when the value has parts or variants that matter to this domain.
 4. A constrained type, when the value has a rule, or could be swapped with another value of the same primitive type.
-5. The plain primitive, when none of these applies.
+5. The plain primitive.
 
-[references/choosing-types.md](references/choosing-types.md) explains each step, when to stop adding types, which rules types cannot hold, the functions that the module owning a type may have, and what to relax in performance-sensitive code.
+Add a type only when it removes an illegal state or encodes a fact the code relies on.
+[references/choosing-types.md](references/choosing-types.md) covers when to stop adding types, the rules that types cannot hold, the functions that the module owning a type may have, and what to relax in performance-sensitive code.
 
-## Techniques
+## Constrained Types
 
-### Constrained Types
-
-Wrap every domain value that has a rule, or that could be swapped with another value of the same primitive type, and let `create` be the only way in:
-
-```
-type EmailAddress = private String
-fn EmailAddress.create(raw: String) -> Result<EmailAddress, String> =
-    if raw.isBlank() then Err("An email address is required.")
-    else if not raw.contains("@") then Err("'" + raw + "' is not an email address.")
-    else Ok(EmailAddress(raw))
-fn EmailAddress.value(e: EmailAddress) -> String
-```
-
-- `create` returns a `Result` and never throws, because bad input is an expected outcome, not a defect.
-- Construction outside `create` is impossible, or the guarantee is gone.
-  Each language reference shows how its compiler enforces this, and where it cannot.
+- `create` returns a `Result`, and it is the only way to build the value.
 - A constraint comes from the docs or from the user.
-  Never invent a length, a range or a pattern because it is usual.
-  An invented limit refuses real data that the domain accepts.
+  Never invent a length, a range or a pattern because it is usual: an invented limit refuses real data that the domain accepts.
 - Normalize before you check only when the domain says so, such as trimming spaces from a code, and say why in a comment.
-- If the language gives every type a default value without calling `create`, as C# structs do, make that default harmless or treat it as absent.
-- Only the module that owns the type builds it: its parsers, generators, operations and constants.
-  Keep every cast and every type guard to the type inside that module.
+- Only the module that owns the type builds it.
+  Every cast and every type guard to the type stays inside that module.
 
-### Make Illegal States Unrepresentable
+## Make Illegal States Unrepresentable
 
-Look for fields whose valid combinations are fewer than their possible ones, and replace them with a union of the valid combinations.
+Replace fields whose valid combinations are fewer than their possible ones with a union of the valid combinations.
 
-```
-// Before: isPaid = false with a paidDate is representable.
-type Invoice = { id: InvoiceId, isPaid: Bool, paidDate: Option<Date> }
-
-// After: each state holds exactly what it has.
-type InvoiceState =
-    | Unpaid
-    | Paid(paidDate: Date)
-    | Refunded(paidDate: Date, refundDate: Date)
-```
-
-- A `Bool` that decides which other fields mean something is a union in disguise.
+- A `Bool` that decides which other fields mean something is a union in disguise: `Unpaid | Paid(paidDate) | Refunded(paidDate, refundDate)`, not `isPaid` beside an optional `paidDate`.
 - Two `Option` fields that are set together are one optional record.
 - A list that must not be empty is `NonEmptyList<T>`.
-- A value that a check has passed can carry the proof in its type: `type CheckedAddress = private Address`, built only by the function that checks it, is accepted where a checked address is required.
-- A rule across many values, such as a unique name or one active booking per room, is not for a type.
-  It belongs in the aggregate, the workflow or the store.
+- A value that passed a check can carry the proof in its type: `CheckedAddress`, built only by the function that checks the address.
 
-### One Type per Lifecycle Stage
-
-When a thing passes through stages, give each stage its own type, and make each step a function from one stage to the next:
-
-```
-type OrderForm = { orderId: String, lines: List<OrderLineForm>, ... }       // raw: nothing checked
-type ValidatedOrder = { orderId: OrderId, lines: NonEmptyList<ValidatedOrderLine>, ... }
-type PricedOrder = { order: ValidatedOrder, amountToBill: BillingAmount }
-
-type ValidateOrder = fn(OrderForm) -> Result<ValidatedOrder, PlaceOrderError>
-type PriceOrder = fn(ValidatedOrder) -> Result<PricedOrder, PlaceOrderError>
-```
-
+Give each lifecycle stage its own type, and make each step a function from one stage to the next: `fn(ValidatedOrder) -> Result<PricedOrder, PlaceOrderError>`.
 The compiler then refuses to price an order that was never validated.
 A single `Order` with a status field accepts it, and every function has to check.
+A transition over time accepts only the state it leaves: `fn(UnpaidInvoice, Payment) -> PaidInvoice`.
 
-When an entity moves between states over time, each state is a type, and each transition is a function that accepts only the state it leaves: `type PayInvoice = fn(UnpaidInvoice, Payment) -> PaidInvoice`.
-
-### Entities, Value Objects and Aggregates
-
-- A value object is equal to another when all its values are equal.
-- An entity is equal to another when the IDs are equal, whatever its other fields hold.
-- An aggregate changes only through its root.
-  Its children are reachable only from the root.
-  One aggregate changes in one transaction.
-- An aggregate refers to another aggregate by ID, never by holding it.
-  `customerId: CustomerId`, not `customer: Customer`.
-- A change returns a new value.
-  The old one stays valid for whoever holds it.
-
-### Errors Are Values
+## Errors Are Values
 
 Give each workflow one error union, in domain words:
 
-| Failure | Where it goes |
-|---|---|
-| A refusal by a rule (`R1`) | One case per rule, citing its ID |
-| Input that fails a constrained type | A case that names the field and the reason |
-| A dependency that fails, such as a service that is down | One case per dependency, named after it, unless the workflow's **Ends in** makes that failure an outcome |
-| A defect: a broken invariant, an unhandled case | Not a value. Throw or panic, because no caller can recover. |
+- One case per rule, which cites the rule ID: `UnknownProduct(code)  // R1`.
+- One case for input that fails a constrained type, which names the field and the reason.
+  It may carry primitives, because it describes input that never became a domain type.
+- One case per dependency that can fail, named after it, unless the workflow's **Ends in** makes that failure an outcome.
+- No case for a defect, such as a broken invariant: throw or panic, because no caller can recover.
 
-- Error cases may carry primitives.
-  They describe input that failed to become a domain type, so no domain type for it exists.
-- Two refusals are two cases.
-  Never fold "not found" and "blank" into one, because the caller and the tests must tell them apart.
-- If the project's `Result` type has no typed error, keep the union in the domain anyway, and convert it once, at the edge, with a stable code per case.
-  The language references show how.
+Two refusals are two cases.
+Never fold "not found" and "blank" into one, because the caller and the tests must tell them apart.
 
-### Name Every Way a Workflow Ends
+Collect every error only where the user must see every problem at once, such as the fields of a form.
+Everywhere else, the first failure ends the workflow.
+
+If the project's `Result` type has no typed error, keep the union in the domain anyway, and convert it once, at the edge, to a stable code per case.
+
+## Name Every Way a Workflow Ends
 
 When a workflow can succeed in more than one way, return a union of its outcomes inside the `Result`:
 
@@ -270,12 +134,12 @@ type PlaceOrderOutcome =
 type PlaceOrder = fn(OrderForm) -> Async<Result<PlaceOrderOutcome, PlaceOrderError>>
 ```
 
-- Refusals stay in the error union, so `?` still ends the workflow at the first one.
-- Every other ending is a case of the outcome union, so each caller must decide what it means.
-  An ending that only a log line or a `null` reports is one the caller can ignore without noticing.
-- A workflow with one success outcome keeps returning its events.
+Refusals stay in the error union, so the first one still ends the workflow.
+Every other ending is a case of the outcome union, so each caller must decide what it means.
+An ending that only a log line or a `null` reports is one the caller can ignore without noticing.
+A workflow with one success outcome keeps returning its events.
 
-### Shared Workflows Return Outcomes, Callers Give Them Meaning
+## Shared Workflows Return Outcomes, Callers Give Them Meaning
 
 A shared workflow records what happened and returns one of its outcomes.
 It never emits the caller's events or sends the caller's commands, because each caller means something different by the same outcome:
@@ -298,47 +162,37 @@ fn addressChangeFor(outcome: ConfirmAddressOutcome) -> Result<Option<CheckedAddr
     }
 ```
 
-Map the outcomes with a `match` that has one arm per outcome and no catch-all, or with a record that has one field per outcome.
-When the shared workflow gains an outcome, the build then fails at every caller, and the list under **Shared: used by** in `WORKFLOWS.md` names the same callers.
+A record with one field per outcome works as well as a `match`.
+When the shared workflow gains an outcome, the build then fails at every caller: the same callers that **Shared: used by** lists in `WORKFLOWS.md`.
 
-### Workflows Are Functions
+## Workflows Are Functions
 
 Write the signature first, from the workflow entry.
-Then build the workflow in a function that takes its dependencies and returns the workflow:
+Then build the workflow in a function that takes its dependencies and returns the workflow.
+Call that function once, in the composition root: the one place that knows the real database, clock and services.
+Each step makes one stage change, and the workflow only composes the steps.
 
-```
-fn placeOrder(checkProductExists: CheckProductExists, getProductPrice: GetProductPrice) -> PlaceOrder =
-    fn(form) ->
-        let validated = validateOrder(checkProductExists, form)?
-        let priced = priceOrder(getProductPrice, validated)?
-        Ok(createEvents(priced))
-```
-
-- Dependencies are parameters, never globals or service locators, so a test can pass a stub function.
 - Pass the one question a step asks, such as `CheckProductExists`, not the repository or service that can answer every question.
   The signature then says exactly what the step reads, and a test stubs one function.
   Never pass a capability "just in case": the whole database, the request, the app.
-- The function that builds the workflow runs once, in the composition root: the one place that knows the real database, clock and services.
-- Each step is small and does one stage change.
-  The workflow composes the steps and does nothing else.
-- One command per intent.
+- Give each intent its own command.
   "Rename restaurant" and "relocate restaurant" are two workflows even when they share a step.
   The shared code is a step function, never a merged command, so each intent keeps its own name, rules and tests.
-- Every change to domain state goes through a workflow, including changes started by scheduled jobs, imports and admin tools.
+- Send every change to domain state through a workflow, including changes started by scheduled jobs, imports and admin tools.
   A write path around the workflows skips their rules.
 - When a workflow needs a new kind of dependency, such as a new outside service, add its function type and its adapter in one change, and the workflow in the next.
-  A new capability and a new feature in the same change double what can go wrong, and hide which one caused a failure.
+  A new capability and a new feature in the same change hide which one caused a failure.
 
-### Parse the Raw Input First
+## Parse the Raw Input First
 
 A workflow's input arrives raw: a form, a request or a message with strings and nullable fields.
 Its first step turns every ID and value into its constrained type, before any lookup or rule runs.
 
 - A missing, blank or malformed field is refused as a case of the error union.
   It is never thrown, and never folded into another refusal such as "not found".
-- Lookups, rules and later steps take the parsed values, never the raw input.
+- Later steps take the parsed values, never the raw input.
 - Do this even when the code around the workflow keeps its IDs as plain strings.
-  Define the constrained types the workflow needs beside it, and unwrap one with `value` only at the call to a dependency whose signature takes a string.
+  Define the constrained types the workflow needs beside it, and unwrap one with `value` only at the call to a dependency that takes a string.
 
 An inline guard such as `if raw.isBlank() then null else find(raw)` is not this step.
 The raw string flows on, and no type records that it was checked.
@@ -347,7 +201,7 @@ When the rules or the records depend on who acts, the actor is a parameter of it
 Never read the actor from the raw input, because a client can write anything there.
 When two kinds of actor get different rules, give each its own type, or its own workflow when the outcomes differ too.
 
-### Read First, Decide Pure, Write Last
+## Read First, Decide Pure, Write Last
 
 When a workflow reads records to decide, such as an invoice, a stock level or today's date, it reads them all first, decides in a pure function, and writes after:
 
@@ -361,63 +215,80 @@ fn payInvoice(loadUnpaidInvoice: LoadUnpaidInvoice, today: GetToday, save: SaveI
         Ok(paid)
 ```
 
-- The decision takes what was read as plain parameters, and returns the outcome.
+- The decision takes what was read as plain parameters, and returns what to change as a value: the new state, the events, or both.
   It never calls a store, the clock or an ID generator, so a test needs no stubs for it.
+  The shell writes the value, in one place, after it could be tested, logged or audited.
 - A lookup whose missing result is itself a refusal may refuse right after it.
-  That is still reading.
-- A read that needs an earlier read's result follows that read, still before the decision.
+  A read that needs an earlier read's result follows that read.
+  Both are still reading.
 - A query that a step needs for its own check, such as `checkProductExists` in validation, stays a parameter of that step.
   What this rule forbids is a store or clock call between two rule checks.
-- The decision returns what to change as a value: the new state, the events, or both.
-  The shell writes that value.
-  The write is then in one place, and what was decided can be tested, logged or audited before anything is written.
 
-### Compose the Steps
+## Handle Every Case
 
-- Sequence steps that can fail with `?`, so the first failure ends the workflow.
-- Convert each step's error into the workflow's union with `mapErr` when the types differ.
-- Use `collectAll` where the user must see every problem at once, such as the fields of a form.
-  Use `?` everywhere else.
-- Use `traverse` to apply a step to each item of a list.
-- A check that returns `Bool` becomes a step when it refuses with a rule: `if not checkProductExists(code) then Err(UnknownProduct(code))`.
-- A step that only causes a side effect, such as logging, takes its input and returns it unchanged, so it fits in the sequence.
-  Keep such steps at the edges.
-
-### Handle Every Case
-
-Consume a union with a `match` that names every case, and no catch-all arm.
-A catch-all arm hides the next case that someone adds.
-If the language does not check that a `match` is complete, make the fallback arm report a defect, and give widely used unions a `match` function with one parameter per case: then adding a case breaks every caller at compile time.
+Consume a union with a `match` that names every case, and no catch-all arm, because a catch-all hides the next case that someone adds.
+Where the compiler does not check that a `match` is complete, make the fallback arm report a defect.
+Give widely used unions a `match` function with one parameter per case, so that adding a case breaks every caller at compile time.
 In a language with no compile-time check at all, check when the module loads, or in a test that walks every workflow's outcomes and every **Uses** mapping.
 
-### Test Through the Types
+## Test Through the Types
 
-- Test each `create` at its limits: the minimum, the maximum, one step outside each, blank, and the default value where the language has one.
-- Test each rule: one test per rule ID that triggers it and expects its error case.
-- Test decisions as pure functions, with values and no stubs.
-- Test a workflow with stub functions for its dependencies.
-  No mocking library is needed when dependencies are function types.
-- Do not test what the compiler refuses.
+- One test per rule ID, which triggers the rule and expects its error case.
+- Each `create` at its limits: the minimum, the maximum, one step outside each, blank, and the default value where the language has one.
+- Decisions as pure functions, with values and no stubs.
+  Workflows with stub functions for their dependencies, and no mocking library.
+- No test for what the compiler refuses.
   Once a type rules out a shape, delete the tests and the runtime checks that reject it.
 
-## Checklist
+## Language Pitfalls
 
-- [ ] Every public domain type and workflow traces to a glossary term or a workflow entry.
-- [ ] No identifier uses a word the glossary lists under `_Avoid_`.
-- [ ] Every value with a rule is a constrained type, and every constraint comes from the docs or the user.
-- [ ] No comment states a rule that no type or `create` enforces, and no runtime check or test repeats what a type already says.
-- [ ] No open question was answered in code: each one is cited where it applies.
-- [ ] No `Bool` flag or set of `Option` fields can form a state the domain forbids.
-- [ ] Each lifecycle stage has its own type, and each step accepts only the stage it needs.
-- [ ] The first step parses the raw input into constrained types and refuses bad fields as values.
-- [ ] The workflow reads first, decides in a pure function, and writes last.
-- [ ] Every rule ID has an error case and a test, and every error case has a rule, a field or a dependency behind it.
-- [ ] Every ending under **Ends in** is a case of the outcome union or the error union.
-- [ ] Every use of a shared workflow handles each of its outcomes, with no catch-all.
-- [ ] Each command is named after one intent.
-- [ ] The actor comes from the trusted boundary, never from the input.
-- [ ] Each dependency is the narrowest function its step needs.
-- [ ] The decision returns the change as a value, and only the shell writes it.
-- [ ] Every change to domain state goes through a workflow.
-- [ ] Dependencies are parameters, and only the composition root knows the real ones.
-- [ ] Every `match` on a union handles every case, with no catch-all arm.
+Use the encoding that the project already has.
+Otherwise, use the default below, and guard the gaps that its compiler leaves open.
+In every language, reflection and serializers skip private constructors: deserialize into the raw stage type, then call `create`.
+
+- **C#.**
+  A constrained type is a `sealed record` with a private constructor and get-only properties, or a `readonly struct` on a hot path when its default value is legal.
+  Never use a positional record or an `init` property for one, because the public constructor and `with` skip `Create`.
+  `default(T)` builds a struct without `Create`.
+  A union is an abstract record with a private constructor and nested sealed records.
+  It stays closed by convention only, because a record elsewhere can derive through the protected copy constructor.
+  A `switch` over its cases is not checked for completeness, so give it a `Match` method with one parameter per case.
+  Record equality compares collections by reference.
+  Pass delegates as dependencies inside a module, and keep an interface between modules when the project's architecture says so.
+  Records need C# 9, and the `IsExternalInit` shim on targets older than .NET 5.
+- **F#.**
+  A constrained type is a single-case union with a private case, `type X = private X of string`, and a module `X` with `create` and `value`.
+  Treat warning FS0025, an incomplete match, as an error.
+  Code in the same module can still build a private case, so keep each type and its module apart from other code.
+- **TypeScript.**
+  A constrained type is a brand keyed by `declare const brand: unique symbol`, built only by `create`.
+  A brand of the form `T & { _brand: Name }` collapses to `never` when two brands stack.
+  `as` and `any` skip every rule, so keep casts inside `create` and `any` out of the domain.
+  A union is discriminated on `kind`, and its `switch` ends in a `default` that calls `assertNever`.
+  Structural typing makes two record types with the same properties interchangeable, so brand every ID.
+  `readonly` is shallow and holds at compile time only.
+- **Rust.**
+  A constrained type is a tuple struct with a private field, in its own small module, because any code in that module can build it.
+  `#[derive(Default)]`, `serde::Deserialize` and `From` all build a value without `create`.
+  A `match` on a domain enum has no `_` arm.
+  Arithmetic wraps silently in a release build, so use `checked_mul` where the domain allows large values.
+- **Kotlin.**
+  A constrained type is a `@JvmInline value class` with a private constructor and `create` in its companion object.
+  A `data class` with a private constructor still exposes `copy()`, unless it has `@ConsistentCopyVisibility`.
+  Kotlin's `Result` carries only a `Throwable`, so return a sealed error interface or the project's `Either`.
+  A `when` over a sealed interface has no `else` branch.
+- **Java**, version 21 or later.
+  A constrained type is a `final class` with a private constructor, because a record cannot hide its constructor.
+  A union is a sealed interface of records, matched by a `switch` with no `default`.
+- **Go.**
+  A constrained type is a struct with an unexported field, built by a `NewX` function.
+  Any package can still write the zero value `X{}`, so make the zero value mean "absent".
+  A union is an interface with an unexported marker method.
+  A type switch is not checked for completeness, so run a sum-type linter such as go-check-sumtype, and make the default case panic.
+- **Python.**
+  The types guard nothing unless mypy or pyright runs in CI.
+  `NewType` checks nothing at run time, so it is only as safe as its `create` function.
+  A union is frozen dataclasses joined with `|`, matched with a final `case _: assert_never(x)`.
+
+For another language, map each construct onto its nearest feature that the compiler checks.
+Where it has none, use the closest encoding, and say once, in a comment at the type, what the compiler no longer guarantees.

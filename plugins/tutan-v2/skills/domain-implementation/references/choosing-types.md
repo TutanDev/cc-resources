@@ -1,38 +1,17 @@
 # Choosing the Type of Each Field
 
 `SKILL.md` gives the order in which to pick a field's type.
-This file explains each step, how far to go, what types cannot hold, and who may build a type.
+This file covers how far to go, what types cannot hold, and who may build a type.
 
 Parts of it adapt Filip Sodic's talk "Types Are Worth the Typing" (NDC Oslo 2026).
 
 ## Contents
 
-- Pick in Order
 - A Precise Type Is Not a Valid Value
 - Encode This Domain, Not Every Domain
 - What Types Cannot Hold
 - The Module That Owns a Type
 - Performance-Sensitive Code
-
-## Pick in Order
-
-Take one field or parameter at a time, and stop at the first step that fits.
-
-1. **A precise type exists.**
-   The language, the platform or the project already has a type for the value: a timestamp type instead of `// UTC timestamp` on a string, a URI type, a UUID type, a decimal type for money.
-   Use it before you design anything.
-2. **You can list every allowed value.**
-   Use a union: `type Milk = Whole | Oat | Almond`.
-   It fails when the set has no practical end, such as email addresses or file paths.
-3. **The value has parts or variants that matter to this domain.**
-   Give each part or variant its own type, and join variants with a union, so each variant holds exactly its own fields.
-   **Product Code** is a **Widget Code** or a **Gizmo Code** because the rules treat them differently.
-4. **The value has a rule, or could be swapped with another value of the same primitive type.**
-   Use a constrained type.
-   A phone number and an email address are both strings, and nothing stops `sendEmail(phone)` until each has its own type.
-5. **None of these.**
-   Keep the primitive.
-   A display name that only passes through to the screen can stay a string.
 
 ## A Precise Type Is Not a Valid Value
 
@@ -54,7 +33,7 @@ Add a type when it removes an illegal state or encodes a fact the code relies on
   A screen that displays blood types needs one union of eight values.
   A transfusion system that checks compatibility needs the two facts as separate types.
 - Every constrained type costs a parse at each edge where its values enter.
-  If nearly every field of a small module ended up constrained, walk each one through the order above again.
+  If nearly every field of a small module ended up constrained, walk each one through the order in `SKILL.md` again.
   Keep a primitive where mixing two values up is not a real risk.
 
 ## What Types Cannot Hold

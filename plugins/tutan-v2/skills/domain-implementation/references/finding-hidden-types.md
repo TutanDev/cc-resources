@@ -69,19 +69,13 @@ The varying parts become fields, union cases, or the values of one definition pe
 When the change touches more than a few files, show the user a short proposal before you edit:
 
 1. The concept and its name, with the evidence.
-2. The new types, in the notation of `SKILL.md`.
+2. The new types, in the pseudocode of `SKILL.md`.
 3. What moves out of each instance into the type or the shared function.
 4. The order of the move, starting with one instance.
 5. The glossary terms or workflow entries the change needs, if the docs lack them.
 
 ## Move the Code Over One Feature at a Time
 
-- New code uses the new type from its first line.
-- Old code moves when a change touches it.
-  The rest of the codebase can wait for its turn.
-- Where old and new code meet, convert with `create` on the way in and `value` on the way out.
-- Behaviour must not change during a move: the same inputs give the same outputs and the same refusals.
-  Run the tests before and after each move.
-  Where a feature has no tests, write one that pins its current behavior first.
-- When the type guarantees a rule, delete the old checks of that rule.
-  A defensive check left behind hides whether the type does its job.
+New code uses the new type from its first line, and old code moves when a change touches it.
+A move keeps the same outputs and refusals, so pin a feature's behavior with a test before you move it.
+When the type guarantees a rule, delete the old checks of that rule, because a defensive check left behind hides whether the type does its job.
