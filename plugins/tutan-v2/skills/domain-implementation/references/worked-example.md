@@ -178,12 +178,14 @@ fn placeOrder(check: CheckProductExists, getPrice: GetProductPrice) -> PlaceOrde
 
 ## The Composition Root
 
-The only code that knows the real catalog and price list:
+The only code that knows the real catalog and price list.
+`catalogAccess` and `priceListAccess` are resource access modules, which `tutan-v2:resource-access` builds.
+Their verbs return their own errors, because other workflows share them, so the composition root wraps each error into this workflow's error union.
 
 ```
 let placeOrderHandler = placeOrder(
-    catalog.contains,                   // CheckProductExists
-    priceList.priceOf)                  // GetProductPrice
+    catalogAccess.contains,                                                        // CheckProductExists
+    fn(code) -> priceListAccess.priceOf(code).mapErr(fn(_) -> PriceListUnavailable))   // GetProductPrice
 ```
 
 ## Tests

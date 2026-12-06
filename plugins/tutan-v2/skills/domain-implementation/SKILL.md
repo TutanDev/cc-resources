@@ -131,12 +131,13 @@ When a workflow can succeed in more than one way, return a union of its outcomes
 type PlaceOrderOutcome =
     | Placed(events: List<PlaceOrderEvent>)
     | PlacedAddressUnchecked(events: List<PlaceOrderEvent>)   // ADR-0004: the address service did not answer
-    | NotPlaced                                               // the customer cancelled the address check
+    | AddressNotFound(matches: List<CheckedAddress>)          // nothing placed: the customer picks a match and sends the command again
 type PlaceOrder = fn(OrderForm) -> Async<Result<PlaceOrderOutcome, PlaceOrderError>>
 ```
 
 Refusals stay in the error union, so the first one still ends the workflow.
 Every other ending is a case of the outcome union, so each caller must decide what it means.
+When the workflow needs the person's answer to go on, it ends in an outcome that asks, such as `AddressNotFound` with the matches, and the answer arrives as the next command.
 An ending that only a log line or a `null` reports is one the caller can ignore without noticing.
 A workflow with one success outcome keeps returning its events.
 
@@ -148,18 +149,18 @@ It never emits the caller's events or sends the caller's commands, because each 
 ```
 type ConfirmAddressOutcome =
     | Confirmed(CheckedAddress)
-    | Corrected(CheckedAddress)
+    | NotFound(matches: List<CheckedAddress>)
     | Unverified(ShippingAddress)
-    | Cancelled
 type ConfirmAddress = fn(ShippingAddress) -> Async<ConfirmAddressOutcome>
 
 // The Uses block of Change Shipping Address, as code.
-fn addressChangeFor(outcome: ConfirmAddressOutcome) -> Result<Option<CheckedAddress>, ChangeShippingAddressError> =
+type AddressChange = ChangeTo(CheckedAddress) | OfferMatches(List<CheckedAddress>)
+
+fn addressChangeFor(outcome: ConfirmAddressOutcome) -> Result<AddressChange, ChangeShippingAddressError> =
     match outcome {
-        Confirmed(address) => Ok(Some(address)),
-        Corrected(address) => Ok(Some(address)),
-        Unverified(_) => Err(AddressNotVerified),       // R4
-        Cancelled => Ok(None),                           // nothing changes
+        Confirmed(address) => Ok(ChangeTo(address)),
+        NotFound(matches) => Ok(OfferMatches(matches)),   // nothing changes: the customer picks a match and sends the command again
+        Unverified(_) => Err(AddressNotVerified),          // R4
     }
 ```
 
@@ -183,8 +184,8 @@ Each step makes one stage change, and the workflow only composes the steps.
   A write path around the workflows skips their rules.
 - When a workflow needs a new kind of dependency, such as a new outside service, add its function type and its adapter in one change, and the workflow in the next.
   A new capability and a new feature in the same change hide which one caused a failure.
-
   `tutan-v2:resource-access` builds the adapter.
+
 ## Parse the Raw Input First
 
 A workflow's input arrives raw: a form, a request or a message with strings and nullable fields.
@@ -208,12 +209,13 @@ When two kinds of actor get different rules, give each its own type, or its own 
 When a workflow reads records to decide, such as an invoice, a stock level or today's date, it reads them all first, decides in a pure function, and writes after:
 
 ```
-fn payInvoice(loadUnpaidInvoice: LoadUnpaidInvoice, today: GetToday, save: SaveInvoice) -> PayInvoice =
+fn payInvoice(loadUnpaidInvoice: LoadUnpaidInvoice, today: GetToday, recordPayment: RecordPayment) -> PayInvoice =
     fn(payment) ->
-        let invoice = loadUnpaidInvoice(payment.invoiceId).await?   // read: a missing invoice refuses here
-        let date = today().await                                    // read
-        let paid = applyPayment(invoice, payment, date)?            // decide: pure, every rule in order
-        save(paid).await?                                           // write
+        let found = loadUnpaidInvoice(payment.invoiceId).await?        // read: an option
+        let invoice = found.okOr(UnknownInvoice(payment.invoiceId))?   // a missing invoice refuses here
+        let date = today().await                                       // read
+        let paid = applyPayment(invoice, payment, date)?               // decide: pure, every rule in order
+        recordPayment(paid).await?                                     // write
         Ok(paid)
 ```
 

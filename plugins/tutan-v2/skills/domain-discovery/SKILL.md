@@ -135,6 +135,7 @@ When the user hands over requirements, a business description or interview notes
 2. **Commands**, named after the user's intent: "Rename restaurant", not "Update restaurant".
 3. **Workflows**, in `WORKFLOWS.md`, each with who runs it and a rule ID for every refusal.
    List every way a workflow ends under **Ends in**, including endings that are neither a success nor a refusal, such as "accepted, checked later".
+   When a workflow needs the actor's answer to go on, it ends in an outcome that asks, and the answer arrives as the next command.
    If a workflow cannot be finished in one sitting, each state it waits in is a lifecycle stage with its own name.
 4. **Shared workflows**, for the same steps repeated in several workflows with different wording, recipients or results.
 5. **Terms**: every noun the workflows put in bold, in `GLOSSARY.md`, with the words to avoid.

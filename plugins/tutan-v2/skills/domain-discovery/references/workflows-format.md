@@ -23,7 +23,7 @@ Write it so that translation needs no guessing.
 ## Place Order
 
 Command: Place Order
-Run by: a **Customer**, from the web shop.
+Run by: a **Customer**.
 Triggered by: the **Customer** submits an **Order Form**.
 Input: **Order Form**
 Needs:
@@ -31,9 +31,8 @@ Needs:
 - the price list: the **Price** of a **Product Code**
 Uses Confirm Address:
 - Confirmed → continue with the **Checked Address**.
-- Corrected → continue with the **Checked Address**.
+- Not found → nothing changes. Ends in "Address not found".
 - Unverified → continue, and end in "Placed, address unchecked".
-- Cancelled → nothing changes. Ends in "Not placed".
 Emits:
 - **Order Placed**, to Shipping
 - **Billable Order Placed**, to Billing, when the **Amount To Bill** is above zero
@@ -44,9 +43,9 @@ Refuses when:
 Ends in:
 - Placed: emits **Order Placed** and **Billable Order Placed**.
 - Placed, address unchecked: the address service did not answer (ADR-0004). Emits **Order Placed**, and the address is checked later.
-- Not placed: the **Customer** cancelled the address confirmation. Emits nothing.
+- Address not found: the address service found no such address. Gives its closest matches, so the **Customer** can pick one and place the order again. Emits nothing.
 - Refused: R1 or R3. Emits nothing.
-Side effects: an acknowledgment letter is emailed to the **Customer**.
+Side effects: an acknowledgment letter is sent to the **Customer**.
 Non-functional: about 100 orders a day, with spikes before holidays. (Only what the user stated.)
 
 ### Steps
@@ -54,7 +53,7 @@ Non-functional: about 100 orders a day, with spikes before holidays. (Only what 
 1. **Validate Order**: turns the **Order Form** into a **Validated Order**. Applies R1 and R3.
 2. **Confirm Address**: the shared workflow below.
 3. **Price Order**: turns the **Validated Order** into a **Priced Order** with the price list.
-4. **Acknowledge Order**: emails the acknowledgment letter. A failed email does not refuse the order.
+4. **Acknowledge Order**: sends the acknowledgment letter. A failed send does not refuse the order.
 5. **Create Events**: builds the events from the **Priced Order**.
 
 ### Data
@@ -108,7 +107,10 @@ data Priced Order = Validated Order AND Amount To Bill
 **Ends in** is the closed list of every way the workflow can end.
 Each outcome answers "how did it end?" with a short name, and says what it emits.
 
-- Include the endings that are neither a success nor a refusal: accepted pending review, accepted and checked later, cancelled, given up, expired.
+- Include the endings that are neither a success nor a refusal: accepted pending review, accepted and checked later, waiting for the actor to choose, cancelled, given up, expired.
+- When the workflow needs the actor's answer to go on, it ends in an outcome that asks, with what the actor must choose from.
+  The answer arrives as the next command.
+  A workflow never waits for a person in the middle of its steps.
 - Include cancelling and giving up only where the actor can do them.
   A command that arrives whole cannot be abandoned halfway.
 - Group all refusals under one outcome that lists their rule IDs.
@@ -126,15 +128,13 @@ It never decides what an outcome means, because each workflow that uses it means
 ## Confirm Address
 
 Shared: used by Place Order and Change Shipping Address.
-Run by: a **Customer**.
 Input: a **Shipping Address**, as typed.
 Needs:
 - the address checking service: does this address exist, and what are the closest matches?
 Ends in:
 - Confirmed: the service found the address. Gives a **Checked Address**.
-- Corrected: the **Customer** picked one of the service's matches. Gives a **Checked Address**.
+- Not found: the service did not find the address. Gives its closest matches, each a **Checked Address**, or none.
 - Unverified: the service did not answer. Gives the address as typed.
-- Cancelled: the **Customer** gave up.
 ```
 
 Each workflow that uses it maps every outcome, under a **Uses** block:
@@ -144,15 +144,16 @@ Each workflow that uses it maps every outcome, under a **Uses** block:
 
 Uses Confirm Address:
 - Confirmed → change the address.
-- Corrected → change the address.
+- Not found → nothing changes. Ends in "Address not found", with the matches.
 - Unverified → refuse: R4.
-- Cancelled → nothing changes.
 ```
 
 - **Shared: used by** lists every workflow that uses it.
   When the shared workflow gains an outcome, each workflow in the list must say what the new outcome means.
 - A **Uses** block maps every outcome, with no "otherwise" line.
   An unmapped outcome is a gap, and is written as a question.
+- A shared workflow never waits for a person either.
+  When the person must choose, as from the closest matches, it ends in an outcome that gives the choices, and each workflow that uses it ends in an outcome that asks.
 
 ## Workflows That Span Sittings
 
