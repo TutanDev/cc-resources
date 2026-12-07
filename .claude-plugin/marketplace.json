@@ -6,9 +6,14 @@
   },
   "plugins": [
     {
-      "name": "tutan-v2",
-      "source": "./plugins/tutan-v2",
-      "description": "TutanDev's domain and system design skills, version 2: domain discovery into GLOSSARY.md, WORKFLOWS.md, QUESTIONS.md and ADRs, domain implementation as types and pure workflows in any typed language, volatility-based decomposition into layers, thin disposable clients, resource access and utilities, liquid software: programs that people and agents reshape while they run, end-to-end verification skills, the unslop and technical-writing skills, and correct, which turns the mistakes agents keep repeating in a project into checks in that project. Two hooks hold rules in every project: they refuse an em dash in anything written, and a Markdown write before unslop is loaded."
+      "name": "tutan",
+      "source": "./plugins/tutan",
+      "description": "TutanDev's writing rules for every project, meant for user scope: the unslop and technical-writing skills, and correct, which turns the mistakes agents keep repeating in a project into checks in that project. Two hooks hold rules in every project: they refuse an em dash in anything written, and a Markdown write before unslop is loaded."
+    },
+    {
+      "name": "tutan-dev",
+      "source": "./plugins/tutan-dev",
+      "description": "TutanDev's skills for designing and building software: domain discovery into GLOSSARY.md, WORKFLOWS.md, QUESTIONS.md and ADRs, domain implementation as types and pure workflows in any typed language, volatility-based decomposition into layers, thin disposable clients, resource access and utilities, liquid software: programs that people and agents reshape while they run, and end-to-end verification skills."
     }
   ]
 }

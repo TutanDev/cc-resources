@@ -1,6 +1,3 @@
-# A plugin's eval runs write their results and reports beside its cases.
-plugins/*/tests/evals/results/
-
 # Devo's folder for this workspace: its mod list, look, agent guides, logs and session files.
 /.devo/
 

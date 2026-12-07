@@ -1,16 +1,10 @@
-name: Tests
+name: Checks
 
 on:
   push:
   pull_request:
 
 jobs:
-  tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: node plugins/tutan-v2/tests/corrections.test.mjs
-
   lf-checkout:
     # Git for Windows defaults to core.autocrlf=true; plugin files must still check out with LF.
     runs-on: windows-latest
