@@ -8,9 +8,10 @@ The marketplace lists one plugin, `tutan-v2`.
 The first plugin, `tutan`, stays in `plugins/tutan/`, but the marketplace no longer lists it, so it cannot be installed from there.
 
 It is a toolset, not a process.
-It ships skills and agents only: no hooks, no workflows and no rules held at the tool call.
-Nothing in it fires on its own except a skill the model picks by its description.
-Each project decides when its tools run, in its own `CLAUDE.md`, settings or hooks.
+It ships skills, agents and two hooks, and no workflows.
+The hooks hold two rules in every project: no em dash, and `unslop` loaded before any Markdown write.
+Apart from those, nothing in it fires on its own except a skill the model picks by its description.
+Each project decides when its tools run, in its own `CLAUDE.md`, settings or hooks, and `/tutan-v2:correct` adds a project's own checks.
 
 ## Install
 
@@ -48,11 +49,44 @@ It has no pipeline: the docs are the only interface between its skills, so each 
 | `maintain-verification-skill` | Reads every feature's source in parallel with the `tutan-v2:feature-reader` agent, drives every feature live, and ends clean, changed or blocked |
 | `unslop` | Cuts AI tells from prose a person reads and gives it a voice |
 | `technical-writing` | A layered standard for documentation, pull request descriptions and commit messages |
+| `correct` | Finds the corrections you keep repeating in a project, and fixes each class you pick at the highest level that works: architecture, types, a check whose error names the fix, a test, and docs last |
 
 The verification skills, the `feature-reader` agent and the files in `plugins/tutan-v2/references/` started as copies of those in `tutan`, and [Verification](#verification) describes them.
 The `tutan-v2` copies also drive a program through its own CLI when it ships one, and read `WORKFLOWS.md` and `ARCHITECTURE.md` for the features to map.
 `unslop` and `technical-writing` are copies of those in `tutan`, and [Writing](#writing) describes them.
 They differ only in naming each other as `tutan-v2:unslop` and `tutan-v2:technical-writing`.
+`correct` and its transcript reader started as copies of those in `tutan`, and [Writing](#writing) describes them.
+The `tutan-v2` copy names `tutan-v2:domain-implementation` for types, and skips the two mistakes that the hooks already refuse.
+
+### Hooks
+
+`tutan-v2` holds two rules at the tool call in every project where it is installed.
+A refused call goes back to the agent with a reason that says what to change.
+
+| Rule | What the hook refuses |
+|---|---|
+| No em dash | A Write or Edit that adds an em dash (U+2014) to a file, an em dash in a notebook cell, and a literal em dash in a Bash or PowerShell command |
+| `unslop` before Markdown | A Write or Edit of a `.md`, `.mdx` or `.markdown` file until the agent making it has loaded `tutan-v2:unslop` |
+
+The em dash rule judges an Edit by what it adds, so a file that already holds em dashes can still be edited.
+To search for em dashes from the shell, spell the character by its UTF-8 bytes, `$'\xe2\x80\x94'` in bash, or by its code, `[char]0x2014` in PowerShell.
+
+For `unslop`, a section of the system prompt tells the main conversation to load `tutan-v2:unslop` before the first prose a person reads.
+The same section asks for `tutan-v2:technical-writing` too, for documentation, pull request descriptions and commit messages.
+A new subagent's task ends with the same note.
+Each agent loads the skill for itself: with the Skill tool, as a typed `/tutan-v2:unslop`, or by reading its file.
+A fork carries what its parent loaded, and `/clear` unloads it.
+
+A rule that belongs to one project, such as where changelog entries go, is a hook in that project's own settings, and `correct` adds it.
+
+The hooks have limits:
+
+- They do not check a file written through an MCP tool, or Markdown written by a shell command such as `echo "..." > notes.md`.
+- They check that an agent loaded `unslop`, not that its text follows the skill.
+  Commit messages, pull request bodies and replies get the system prompt's note alone.
+
+The hooks use function hooks, an early-access Claude Code API.
+Their tests pass on Claude Code 2.1.337, where a live session refused an em dash in a Bash command.
 
 ### How the Skills Fit
 
@@ -95,7 +129,7 @@ With `tutan-v2` installed too, the domain, system design, verification and writi
 
 The sections from here to [Maintaining](#maintaining) describe `tutan`, which the marketplace no longer lists.
 Its files stay in `plugins/tutan/`, and `claude --plugin-dir plugins/tutan` loads it for one session.
-`correct`, the review and audit skills and agents, `fitness-tests` and `generate-diagram` are only in `tutan`.
+The review and audit skills and agents, `fitness-tests` and `generate-diagram` are only in `tutan`.
 
 ## Skills
 
@@ -114,7 +148,7 @@ Three rules differ from that list:
 - Rule 13 allows a plain hyphen with a space on each side where a dash reads best.
 - Rule 17 keeps the heading case a set of documents already uses.
 
-`correct` runs only when you type `/tutan:correct`.
+`correct` runs only when you type `/tutan:correct`, or `/tutan-v2:correct` in `tutan-v2`.
 It reads the project's recent commits, reverts and review comments, and what you said to agents in the project's own transcripts, through `scripts/list-corrections.mjs`.
 It never reads another project's transcripts.
 It proposes the classes it found, with their evidence and the level it would fix each at, and changes nothing until you pick.
@@ -242,14 +276,20 @@ plugins/tutan/
 ## Maintaining
 
 - Run `claude plugin validate .`, `claude plugin validate plugins/tutan` and `claude plugin validate plugins/tutan-v2` before pushing.
-- Run `node plugins/tutan/tests/corrections.test.mjs` after changing `plugins/tutan/scripts/`.
+- Run `node plugins/tutan/tests/corrections.test.mjs` and `node plugins/tutan-v2/tests/corrections.test.mjs` after changing either plugin's `scripts/`.
+- Run `claude plugin test plugins/tutan-v2` after changing `plugins/tutan-v2/hooks/`.
+  CI does not run it, because it needs Claude Code.
+- To try a hook change live, load the folder for one session with `claude --plugin-dir plugins/tutan-v2`, and saving a file reloads the hooks.
+  Claude Code then writes the API types to `plugins/tutan-v2/.claude-plugin/types/`, which git ignores, and `npx -p typescript tsc -p plugins/tutan-v2` type-checks the hooks and their tests.
+- `claude plugin validate plugins/tutan-v2` warns about TypeScript errors in `tests/evals/taskdeck/`.
+  Once a plugin has hooks, the validator type-checks every `.ts` file in it, and that folder holds the Electron app the evals work on, not hook code.
 - Run `dotnet test plugins/tutan/tests/fitness` after changing anything under `plugins/tutan/skills/fitness-tests/templates/`; it needs the .NET 8 SDK or later.
 - Run `bash scripts/eval-plugin.sh` after changing a DMF skill, and compare its scores with a run on `main`; [`tests/evals/README.md`](plugins/tutan/tests/evals/README.md) says what it measures and costs.
 - Run `bash scripts/eval-plugin.sh tutan-v2 --model opus` after changing `liquid-software`; [`plugins/tutan-v2/tests/evals/README.md`](plugins/tutan-v2/tests/evals/README.md) says what it measures and costs.
 - Run `node scripts/trigger-rate.mjs plugins/tutan-v2/tests/triggers/liquid-software.json` after changing `liquid-software`'s description, to see how often it loads.
 - Both run real sessions on your Claude subscription, and a full run of the `liquid-software` cases costs tens of dollars.
-- CI runs the transcript reader's and the fitness analyzer's tests on every push, and checks that every file checks out with LF on Windows.
-- The verification files and the `unslop` and `technical-writing` skills are in both plugins: when a change applies to both copies, change both in the same commit.
+- CI runs both plugins' transcript reader tests and the fitness analyzer's tests on every push, and checks that every file checks out with LF on Windows.
+- The verification files, the `unslop`, `technical-writing` and `correct` skills, and the transcript reader are in both plugins: when a change applies to both copies, change both in the same commit.
   The copies differ in the plugin name, and in where `create-verification-skill` looks for the run commands: `cc-docs/architecture.md` in `tutan`, `CLAUDE.md` in `tutan-v2`.
   The `tutan-v2` copies also link to the other `tutan-v2` skills: they drive a program through its own CLI, and read `WORKFLOWS.md` and `ARCHITECTURE.md` for the features to map.
   The writing skills differ only in the plugin name of their links to each other.
@@ -259,4 +299,4 @@ plugins/tutan/
 
 The plugin is under the [MIT License](LICENSE).
 `unslop`, `technical-writing`, `correct` and the verification skills adapt text from [pstack](https://github.com/cursor/plugins/tree/bf0c7cd80a/pstack), by Lauren Tan, under the MIT License too, and [`NOTICE`](plugins/tutan/NOTICE) says which.
-The verification and writing skills of `tutan-v2` started as copies of those, and [`plugins/tutan-v2/NOTICE`](plugins/tutan-v2/NOTICE) credits pstack for them.
+The verification and writing skills and `correct` of `tutan-v2` started as copies of those, and [`plugins/tutan-v2/NOTICE`](plugins/tutan-v2/NOTICE) credits pstack for them.

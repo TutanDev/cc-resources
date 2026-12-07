@@ -14,3 +14,6 @@ plugins/*/tests/evals/results/
 
 # Visual Studio's own per-user state, such as open documents and its solution cache.
 /.vs/
+
+# The API types Claude Code lays beside a plugin with hooks when it loads the folder.
+plugins/*/.claude-plugin/types/

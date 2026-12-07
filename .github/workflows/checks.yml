@@ -13,6 +13,7 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - run: node plugins/tutan/tests/corrections.test.mjs
+      - run: node plugins/tutan-v2/tests/corrections.test.mjs
       - run: dotnet test plugins/tutan/tests/fitness
 
   lf-checkout:

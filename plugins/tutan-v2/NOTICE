@@ -47,6 +47,9 @@ copies of the same files in the tutan plugin.
   that the author kept.
 - skills/technical-writing/SKILL.md adapts
   pstack/skills/technical-writing/SKILL.md.
+- skills/correct/SKILL.md adapts pstack/skills/correct/SKILL.md, and its
+  rule against reading another project's transcripts comes from
+  pstack/skills/reflect/SKILL.md.
 - skills/create-verification-skill/SKILL.md and references/verify-skill.md
   adapt pstack/skills/create-verification-skill/SKILL.md.
 - skills/maintain-verification-skill/SKILL.md and agents/feature-reader.md
@@ -57,10 +60,12 @@ copies of the same files in the tutan plugin.
 
 New here: rule 14 is left out of unslop, rule 13 follows the author's own
 rule on dashes, and rule 17 keeps the heading case a document set already
-uses. The drive recipes, the Atlas example, the Claude Code specifics of
+uses. In correct, the levels name the author's own checks, the person picks
+the classes before anything changes, and the transcript reader in scripts/ is
+new. The drive recipes, the Atlas example, the Claude Code specifics of
 the verification skills, and the links to the other tutan-v2 skills: a
 program's own CLI as the harness, and WORKFLOWS.md and ARCHITECTURE.md as
-sources for the feature map.
+sources for the feature map. The hooks in hooks/ are new.
 
 MIT License
 
