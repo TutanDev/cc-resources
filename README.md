@@ -3,7 +3,9 @@
 
 # cc-resources
 
-TutanDev's personal Claude Code skills and agents, in one plugin: `tutan`.
+TutanDev's personal Claude Code skills and agents.
+The marketplace lists one plugin, `tutan-v2`.
+The first plugin, `tutan`, stays in `plugins/tutan/`, but the marketplace no longer lists it, so it cannot be installed from there.
 
 It is a toolset, not a process.
 It ships skills and agents only: no hooks, no workflows and no rules held at the tool call.
@@ -14,25 +16,24 @@ Each project decides when its tools run, in its own `CLAUDE.md`, settings or hoo
 
 ```
 claude plugin marketplace add TutanDev/cc-resources
-claude plugin install tutan@cc-resources
+claude plugin install tutan-v2@cc-resources
 ```
 
 This installs it at user scope, for you in every repository.
 Inside a session, the same commands start with `/plugin`, and `/reload-plugins` loads a new install without a restart.
 
-Skills and agents are namespaced under the plugin: type `/tutan:<skill>`, or describe what you want and Claude picks the skill.
+Skills and agents are namespaced under the plugin: type `/tutan-v2:<skill>`, or describe what you want and Claude picks the skill.
 
-To get a new version, run `claude plugin marketplace update cc-resources`, then `claude plugin update tutan@cc-resources`, and restart Claude Code.
-Installed copies stay on their version until `version` in `plugins/tutan/.claude-plugin/plugin.json` goes up.
+To get a new version, run `claude plugin marketplace update cc-resources`, then `claude plugin update tutan-v2@cc-resources`, and restart Claude Code.
+Installed copies stay on their version until `version` in `plugins/tutan-v2/.claude-plugin/plugin.json` goes up.
+
+If you installed `tutan` before the marketplace dropped it, run `claude plugin uninstall tutan@cc-resources`.
+It gets no more updates, and its skills answer the same requests as those of `tutan-v2`.
 
 ## tutan-v2
 
-A second plugin in the same marketplace holds the next version of the domain and system design skills, and copies of the verification and writing skills of `tutan`.
+`tutan-v2` holds the next version of the domain and system design skills, and copies of the verification and writing skills of `tutan`.
 It has no pipeline: the docs are the only interface between its skills, so each one runs alone.
-
-```
-claude plugin install tutan-v2@cc-resources
-```
 
 | Skill | Role |
 |---|---|
@@ -85,10 +86,16 @@ The system design skills keep the ideas of Juval Löwy's *Righting Software* tha
 They leave out the service counts, the ratios and the numbered design documents.
 `liquid-software` takes its principles from herdr-app's guide for agents and from Devo's rules.
 
-With both plugins installed, `tutan:domain-discovery` and `tutan-v2:domain-discovery` answer the same requests, and so do the Löwy skills of `tutan` and the system design skills of `tutan-v2`.
-Install one or the other until version 2 replaces the DMF and Löwy skills.
-The verification and writing skills of the two plugins do the same work, so either copy answers a request for them.
+The marketplace lists only `tutan-v2`, so the two plugins no longer answer the same requests in one install.
+To try a `tutan` skill, load the folder for one session with `claude --plugin-dir plugins/tutan`.
+With `tutan-v2` installed too, the domain, system design, verification and writing skills of both plugins answer the same requests in that session.
 [`plugins/tutan-v2/NOTICE`](plugins/tutan-v2/NOTICE) credits the text adapted from Matt Pocock's skills and from pstack.
+
+## The tutan Plugin
+
+The sections from here to [Maintaining](#maintaining) describe `tutan`, which the marketplace no longer lists.
+Its files stay in `plugins/tutan/`, and `claude --plugin-dir plugins/tutan` loads it for one session.
+`correct`, the review and audit skills and agents, `fitness-tests` and `generate-diagram` are only in `tutan`.
 
 ## Skills
 
