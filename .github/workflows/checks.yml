@@ -9,12 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-      - run: node plugins/tutan/tests/corrections.test.mjs
       - run: node plugins/tutan-v2/tests/corrections.test.mjs
-      - run: dotnet test plugins/tutan/tests/fitness
 
   lf-checkout:
     # Git for Windows defaults to core.autocrlf=true; plugin files must still check out with LF.

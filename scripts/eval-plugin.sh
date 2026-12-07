@@ -3,13 +3,13 @@
 # scripts lay each case's project into the empty workspace, the agent may write
 # files there, and it may read the plugin's own files, which the skills open
 # through ${CLAUDE_PLUGIN_ROOT}. The runner keeps the suite's own folder
-# unreadable either way. The plugin is tutan unless the first argument names
+# unreadable either way. The plugin is tutan-v2 unless the first argument names
 # another folder under plugins/.
 #
-#   bash scripts/eval-plugin.sh [tutan|tutan-v2] [claude plugin eval options...]
+#   bash scripts/eval-plugin.sh [plugin] [claude plugin eval options...]
 set -euo pipefail
 
-plugin=tutan
+plugin=tutan-v2
 if [[ $# -gt 0 && $1 != -* ]]; then
   plugin=$1
   shift
