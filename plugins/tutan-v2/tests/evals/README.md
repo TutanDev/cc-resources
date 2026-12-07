@@ -53,6 +53,7 @@ node scripts/trigger-rate.mjs plugins/tutan-v2/tests/triggers/liquid-software.js
 
 Each query runs in a fresh folder, seeded when the query names a seed, with this repository's `tutan-v2` and your own settings and `CLAUDE.md`, as a real session has them.
 A run stops at the skill, at the first `Write` or `Edit`, or after eight tool calls.
+The plugin's [hooks](../../../../README.md#hooks) load with it, so a run that loads `tutan-v2:unslop` first spends one of the eight calls on it.
 The query file holds requests that should load the skill and near misses that should not, such as a bug fix in an app or an HTTP endpoint.
 It runs real sessions too, so it is billed as well.
 
@@ -85,6 +86,7 @@ The suite follows pstack's eval playbook as far as the runner allows.
 
 On 2026-12-06, with Claude Code 2.1.337 and an Opus judge.
 The skill then lived in the `tutan` plugin, and its L6 still let a command ask a person; it has moved to `tutan-v2` and changed since, so these numbers describe that version.
+No case has run since `tutan-v2` gained its hooks in 0.8.0.
 
 The first runs used Sonnet agents, three runs per arm, and the skill's first description, which began with what liquid software is.
 The skill loaded in 3 of 3 `taskdeck-audit` runs, but in 0 of 3 `dev-servers-design` runs and 0 of 3 `pinned-tasks` runs, so those two cases scored the same in both arms: 0.00 and 0.60.

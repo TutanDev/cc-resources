@@ -3,7 +3,7 @@
 
 # cc-resources
 
-TutanDev's personal Claude Code skills and agents.
+TutanDev's personal Claude Code skills, agents and hooks.
 The marketplace lists one plugin, `tutan-v2`.
 The first plugin, `tutan`, stays in `plugins/tutan/`, but the marketplace no longer lists it, so it cannot be installed from there.
 
@@ -56,19 +56,26 @@ The `tutan-v2` copies also drive a program through its own CLI when it ships one
 `unslop` and `technical-writing` are copies of those in `tutan`, and [Writing](#writing) describes them.
 They differ only in naming each other as `tutan-v2:unslop` and `tutan-v2:technical-writing`.
 `correct` and its transcript reader started as copies of those in `tutan`, and [Writing](#writing) describes them.
-The `tutan-v2` copy names `tutan-v2:domain-implementation` for types, and skips the two mistakes that the hooks already refuse.
+The `tutan-v2` copy differs in four ways:
+
+- It names `tutan-v2:domain-implementation` for types.
+- It names checks for any language: a compiler analyzer or a lint rule, and a dependency test for a call that `ARCHITECTURE.md` does not allow, where `tutan` names a Roslyn analyzer and a Löwy fitness test.
+- It skips the two mistakes that the [hooks](#hooks) already refuse.
+- It keeps every hook it adds in the project's own `.claude/settings.json` and `.claude/hooks/`.
+  A mistake that agents repeat in every project goes in its reply, as a proposed hook for `tutan-v2`.
 
 ### Hooks
 
 `tutan-v2` holds two rules at the tool call in every project where it is installed.
 A refused call goes back to the agent with a reason that says what to change.
+If a hook fails while it checks a call, it refuses the call and says so.
 
 | Rule | What the hook refuses |
 |---|---|
 | No em dash | A Write or Edit that adds an em dash (U+2014) to a file, an em dash in a notebook cell, and a literal em dash in a Bash or PowerShell command |
 | `unslop` before Markdown | A Write or Edit of a `.md`, `.mdx` or `.markdown` file until the agent making it has loaded `tutan-v2:unslop` |
 
-The em dash rule judges an Edit by what it adds, so a file that already holds em dashes can still be edited.
+The em dash rule judges a Write or an Edit by what it adds, so a file that already holds em dashes can still be changed.
 To search for em dashes from the shell, spell the character by its UTF-8 bytes, `$'\xe2\x80\x94'` in bash, or by its code, `[char]0x2014` in PowerShell.
 
 For `unslop`, a section of the system prompt tells the main conversation to load `tutan-v2:unslop` before the first prose a person reads.
@@ -130,6 +137,7 @@ With `tutan-v2` installed too, the domain, system design, verification and writi
 The sections from here to [Maintaining](#maintaining) describe `tutan`, which the marketplace no longer lists.
 Its files stay in `plugins/tutan/`, and `claude --plugin-dir plugins/tutan` loads it for one session.
 The review and audit skills and agents, `fitness-tests` and `generate-diagram` are only in `tutan`.
+[Writing](#writing), [Verification](#verification), [What the Skills Need](#what-the-skills-need) and [Layout](#layout) describe `tutan-v2` too, since it holds copies of the writing and verification skills.
 
 ## Skills
 
@@ -259,6 +267,7 @@ The fitness tests use the same deviations and debt as their baseline.
 | Mono.Cecil (`com.unity.nuget.mono-cecil`) | `fitness-tests` | The skill asks before adding it; 1.11.6 works with Unity 6.3; outside Unity, the `Mono.Cecil` NuGet package |
 | A Mermaid renderer | `generate-diagram`, `tutan:call-chain-validator` | Optional: diagrams are Mermaid text, which GitHub renders |
 | A way to drive the app | The verification skills | Playwright for a web UI, a pseudo-terminal for a TUI; a .NET app with its own renderer needs a command channel and a swapchain screenshot, and Unity a project copy or a player build; the generated skill names what is missing |
+| Claude Code with function hooks | The [hooks](#hooks) of `tutan-v2` | Function hooks are an early-access API; the hooks' tests pass on Claude Code 2.1.337 |
 
 ## Layout
 
@@ -271,7 +280,21 @@ plugins/tutan/
 ├── scripts/         The transcript reader correct runs
 ├── tests/           The transcript reader's tests, the fitness analyzer's tests, and the DMF eval suite
 └── NOTICE           The MIT notice for the text adapted from pstack
+
+plugins/tutan-v2/
+├── .claude-plugin/plugin.json
+├── skills/          One folder per skill, with its own references
+├── agents/          The feature-reader agent
+├── references/      The verification contract, the drive recipes and the feature map example
+├── hooks/           hooks.json and register.ts, which hold the em dash and unslop rules
+├── types/           The session state the hooks keep, declared for the type checker
+├── scripts/         The transcript reader correct runs
+├── tests/           The hooks' tests, the transcript reader's tests, the liquid-software evals and trigger queries
+├── tsconfig.json    Type-checks the hooks and their tests against the API types Claude Code writes
+└── NOTICE           The MIT notices for the text adapted from Matt Pocock's skills and from pstack
 ```
+
+At the root, `.claude-plugin/marketplace.json` lists `tutan-v2`, and `scripts/` holds the eval and trigger-rate runners that [Maintaining](#maintaining) names.
 
 ## Maintaining
 
@@ -287,16 +310,18 @@ plugins/tutan/
 - Run `bash scripts/eval-plugin.sh` after changing a DMF skill, and compare its scores with a run on `main`; [`tests/evals/README.md`](plugins/tutan/tests/evals/README.md) says what it measures and costs.
 - Run `bash scripts/eval-plugin.sh tutan-v2 --model opus` after changing `liquid-software`; [`plugins/tutan-v2/tests/evals/README.md`](plugins/tutan-v2/tests/evals/README.md) says what it measures and costs.
 - Run `node scripts/trigger-rate.mjs plugins/tutan-v2/tests/triggers/liquid-software.json` after changing `liquid-software`'s description, to see how often it loads.
-- Both run real sessions on your Claude subscription, and a full run of the `liquid-software` cases costs tens of dollars.
+- The eval and trigger-rate scripts run real sessions on your Claude subscription, and a full run of the `liquid-software` cases costs tens of dollars.
 - CI runs both plugins' transcript reader tests and the fitness analyzer's tests on every push, and checks that every file checks out with LF on Windows.
 - The verification files, the `unslop`, `technical-writing` and `correct` skills, and the transcript reader are in both plugins: when a change applies to both copies, change both in the same commit.
   The copies differ in the plugin name, and in where `create-verification-skill` looks for the run commands: `cc-docs/architecture.md` in `tutan`, `CLAUDE.md` in `tutan-v2`.
   The `tutan-v2` copies also link to the other `tutan-v2` skills: they drive a program through its own CLI, and read `WORKFLOWS.md` and `ARCHITECTURE.md` for the features to map.
-  The writing skills differ only in the plugin name of their links to each other.
-- To try a change live, load the folder for one session with `claude --plugin-dir plugins/tutan`.
+  `unslop` and `technical-writing` differ only in the plugin name of their links to each other, and `correct` in the four ways that [tutan-v2](#tutan-v2) lists.
+  The transcript readers differ only in the plugin name in their comments.
+- To try a change live, load the plugin's folder for one session with `claude --plugin-dir plugins/tutan` or `claude --plugin-dir plugins/tutan-v2`.
 
 ## License
 
-The plugin is under the [MIT License](LICENSE).
+Both plugins are under the [MIT License](LICENSE).
 `unslop`, `technical-writing`, `correct` and the verification skills adapt text from [pstack](https://github.com/cursor/plugins/tree/bf0c7cd80a/pstack), by Lauren Tan, under the MIT License too, and [`NOTICE`](plugins/tutan/NOTICE) says which.
 The verification and writing skills and `correct` of `tutan-v2` started as copies of those, and [`plugins/tutan-v2/NOTICE`](plugins/tutan-v2/NOTICE) credits pstack for them.
+The same file credits [Matt Pocock's skills](https://github.com/mattpocock/skills/tree/f72828b/skills/engineering/domain-modeling), under the MIT License, for text that `domain-discovery` of `tutan-v2` adapts.
