@@ -21,7 +21,7 @@ An agent that reads it may not have the `tutan-dev` plugin, so it never points i
 
 ## SKILL.md
 
-The frontmatter has `name: verify-<app>` and a `description` that names the app and its surface, and says when to reach for the skill: reproducing a bug end to end, proving that a change works the way a user meets it, and looking at what the app draws or returns.
+The frontmatter has `name: verify-<app>` and a `description` that names the app and its surface, and says when to reach for the skill: reproducing a bug end to end, proving that a change works the way a user meets it, looking at what the app draws or returns, and finding the part of the app that a person names loosely.
 A skill without frontmatter never registers.
 
 The first line under the title is the proof status, which both of those skills keep current:
@@ -59,6 +59,13 @@ Six sections follow, each grounded in what the repository holds, with no placeho
    `.verify/<run-id>/` itself holds only the run's record and logs.
    `<run-id>` is the launch's UTC time as `yyyyMMdd-HHmmss`.
    Scratch state (data directories, profiles, copies of the project) lives outside `.verify/`, in the OS temp folder, so cleanup can remove it whole.
+   The section ends with what proves each kind of change that the app can have:
+   - a UI change: the changed flow walked in the running app, with a screenshot and the state after each step;
+   - a CLI change: the real command, with its stdout, stderr and exit code;
+   - a change to stored data: the value read back through a second, read-only path, such as a fresh instance or the store's own client;
+   - a parser or a migration: a saved real input replayed through it;
+   - a performance change: before and after on the same build type and the same data, with caches in the same state on both sides, several runs each, and their spread;
+   - a bug fix: the bug reproduced first, then the same steps passing after the fix.
 5. **Cleanup:** how to stop what the run started and remove its scratch state.
    It stops processes by the ids recorded at launch, and only while each id is still the app's process (its command line or start time matches), since the OS reuses ids: never by name, and never the person's own instance.
    It never removes anything under `.verify/`.
@@ -66,6 +73,8 @@ Six sections follow, each grounded in what the repository holds, with no placeho
    A shorthand for a long invocation is fine once the skill defines it.
    Helpers grow into one small CLI for the app, `<app>-drive`, with `launch`, `doctor`, a subcommand per kind of action, `state`, `screenshot` where the surface draws, and `cleanup`.
    Every subcommand prints JSON, and every one that can delete or overwrite data or stop a process takes `--dry-run` on every call.
+   An error says what to do next, such as the command to run first.
+   `--help`, on the CLI and on each subcommand, lists the options with an example.
    A helper the reader has to reverse-engineer is not a helper.
 
 The skill also says whether two instances can run side by side (ports, data directories, profiles, project locks).
@@ -92,5 +101,8 @@ It starts with an H1 title and one paragraph on the behavior a user sees, then e
 The map names user paths, stable handles, required state, commands and observable proof, and no implementation detail.
 When the seed data lacks a precondition that a journey needs, the journey fails and the reason goes in that feature's `Gotchas`: a journey is never weakened to pass.
 A proof that drives one convenient entry point is incomplete while the map lists others.
+
+The map also gives the person and the agents one name for each part of the app.
+When the person names a part loosely, such as "the panel on the left", the agent finds it in the map and answers with the map's name.
 
 `references/feature-map-example/` in the plugin shows the shape, for a desktop app driven through a command channel.

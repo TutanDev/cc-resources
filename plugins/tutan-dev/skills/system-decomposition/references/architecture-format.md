@@ -37,29 +37,29 @@ Core workflows: Place Order, Fulfil Order.
 
 ### Clients
 
-- **Web Shop** (`src/web`): customers place and track orders.
-- **Shop CLI** (`tools/shop`): sends any command or query and prints the result.
+- **Web Shop** (`src/clients/web`): customers place and track orders.
+- **Shop CLI** (`src/clients/shop-cli`): sends any command or query and prints the result.
   Support staff and agents use it.
-- **Fulfilment Listener** (`src/listeners`): turns **Order Placed** into the Fulfil Order command.
+- **Fulfilment Listener** (`src/clients/fulfilment-listener`): turns **Order Placed** into the Fulfil Order command.
 
 ### Workflows
 
-- **Sales** (`src/sales`): Place Order, Cancel Order, Change Shipping Address.
+- **Sales** (`src/workflows/sales`): Place Order, Cancel Order, Change Shipping Address.
   Queries: Find Order, List Open Orders.
-- **Fulfilment** (`src/fulfilment`): Fulfil Order, Ship Order.
+- **Fulfilment** (`src/workflows/fulfilment`): Fulfil Order, Ship Order.
   Queries: List Orders To Ship.
 
 ### Decisions
 
-- **Pricing** (`src/pricing`): prices an order line for a customer.
+- **Pricing** (`src/decisions/pricing`): prices an order line for a customer.
 
 ### Resource Access
 
-- **Orders Access** (`src/orders-access`): Record Placed Order, Load Placed Order, Record Shipment.
+- **Orders Access** (`src/access/orders`): Record Placed Order, Load Placed Order, Record Shipment.
   Resource: the orders database.
-- **Payments Access** (`src/payments-access`): Charge, Refund.
+- **Payments Access** (`src/access/payments`): Charge, Refund.
   Resource: the payment provider.
-- **Notifications Access** (`src/notifications-access`): Tell Customer.
+- **Notifications Access** (`src/access/notifications`): Tell Customer.
   Resource: the email service.
 
 ### Resources
@@ -77,6 +77,11 @@ Core workflows: Place Order, Fulfil Order.
 ## Deviations
 
 - Fulfilment reads stock levels from the warehouse system's database directly, for speed (ADR-0006).
+
+## Enforcement
+
+- `npm run check:architecture` refuses every call that the call rules forbid, except the deviations above.
+  It runs locally and in CI on every pull request.
 ```
 
 ## Entry Rules
@@ -91,6 +96,7 @@ Core workflows: Place Order, Fulfil Order.
   They are written down so that nobody builds a component for them later.
   When one of them starts to bring new behavior, move it to **Volatilities**.
 - **Components** has one bullet per component, grouped by layer, with its module path and one line on what it owns.
+  - The module path shows the layer, by a folder per layer or by the layer's suffix.
   - Name modules, not files.
   - A workflow module lists its commands by their names in `WORKFLOWS.md`, and its queries.
   - A resource access lists its verbs and its resource.
@@ -105,6 +111,9 @@ Core workflows: Place Order, Fulfil Order.
   Each line has its reason, and its ADR when it has one.
   A deferred principle also says what brings it back.
   Remove the line when the code follows the rule again.
+- **Enforcement** names the command that checks the call rules, and where it runs.
+  Its exceptions are the lines under **Deviations**, by name, and nothing else.
+  A call rule that no check holds yet is listed here as unchecked, with what stops the check.
 - Write only what the user confirmed.
   When nobody can answer, as in an unattended run, write your best choice, and record it in `QUESTIONS.md`, marked `Assumed:`, until the user confirms it.
   Update the file in the same change as the code that moves a boundary.

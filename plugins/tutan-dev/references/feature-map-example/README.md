@@ -3,6 +3,7 @@
 This directory is the maintained source for verifying what a user of Atlas can do.
 Atlas is a .NET desktop scene editor drawn with Vulkan, driven through its command channel by `atlas-drive`.
 Read this index before driving the app, then follow the matching feature file as the recipe.
+When the person names a part of Atlas loosely, such as "the panel on the left", find it here and answer with the map's name for it.
 
 ## Baseline
 

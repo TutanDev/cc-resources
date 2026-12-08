@@ -49,7 +49,9 @@ End with exactly one, and say which:
    A feature counts as unreachable only with the prerequisite it lacks (auth, entitlement, OS, external state) and the route tried; a map that omits that prerequisite has drifted.
    Re-drive every harness fix live before it ships.
    Tear down after the last drive, re-proofs included, so nothing outlives the pass; the evidence stays.
-5. **Triage:** a wrong or missing description from the user's side is doc drift, and is fixed.
+5. **Triage:** suspect the observation before the product.
+   Before you call a failure broken behavior, drive it again once from a known state, and check the handle, the instance and the moment of the capture.
+   A wrong or missing description from the user's side is doc drift, and is fixed.
    Behavior that works but that the harness cannot drive is a harness gap, and is fixed, with each helper runnable as its invocation in the skill shows.
    Behavior that is broken is a product gap: record it for the person with its evidence, and keep it out of the change.
    Anything else that looks off in a screenshot goes in the report too, even when no feature file asked about it.

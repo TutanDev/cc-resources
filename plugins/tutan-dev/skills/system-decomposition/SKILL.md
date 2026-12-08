@@ -1,6 +1,6 @@
 ---
 name: system-decomposition
-description: "Splits a system into components by what is likely to change, not by what it does: finds its volatilities with evidence, tells them apart from functionality and from simple variability, puts each one behind one boundary, and places every component in a layer: clients, workflows, decisions, resource access, resources or utilities. Records the map in ARCHITECTURE.md. Use when designing a system or a large feature, splitting code into modules or services, deciding which component or layer a new feature or module belongs in, reviewing a structure where every change touches many places, when a requirement or a proposed module is named after a feature or an entity, or when Löwy, Righting Software, Managers, Engines or ResourceAccess come up. Not for domain types and workflows (tutan-dev:domain-implementation)."
+description: "Splits a system into components by what is likely to change, not by what it does: finds its volatilities with evidence, tells them apart from functionality and from simple variability, puts each one behind one boundary, and places every component in a layer: clients, workflows, decisions, resource access, resources or utilities. Records the map in ARCHITECTURE.md, and backs the call rules with a check that refuses a forbidden call. Use when designing a system or a large feature, splitting code into modules or services, deciding which component or layer a new feature or module belongs in, reviewing a structure where every change touches many places, when adding an architecture test or an import ban between modules, when a requirement or a proposed module is named after a feature or an entity, or when Löwy, Righting Software, Managers, Engines or ResourceAccess come up. Not for domain types and workflows (tutan-dev:domain-implementation)."
 ---
 
 # System Decomposition
@@ -99,6 +99,8 @@ Workflows and decisions together are the core.
   A decision named after an entity, such as `Customer`, is a sign of domain decomposition.
   Follow the project's naming conventions.
   When it has none, Löwy's suffixes `Manager`, `Engine` and `Access` make the layer visible in the name.
+- Put the layer in every module's path: a folder per layer, such as `src/workflows/sales`, or the layer's suffix in the module's folder name when the project already uses suffixes.
+  An agent sees the path before it writes a line, so the path tells it which calls the module may make.
 - A bounded context holds its own workflow modules, decisions and resource access.
   It reaches another context only through commands, queries and events.
 
@@ -140,6 +142,35 @@ When a workflow needs a hop that these rules forbid, the split is usually wrong,
 Break a rule only on purpose: list it under **Deviations** in `ARCHITECTURE.md` with its reason, and write an ADR when it meets the ADR bar of `tutan-dev:domain-discovery`.
 A rule that the code breaks in many places is not approved by how often it is broken.
 
+## Make a Check Refuse Every Forbidden Call
+
+A call rule that lives only in `ARCHITECTURE.md` holds only while every agent reads the file and follows it.
+Back the call rules with a check that refuses a forbidden call, and run the same check locally and in CI.
+Use the strongest check the stack offers:
+
+1. **The compiler.**
+   Put each layer, or each component, in a build unit of its own, and let it reference only what the call rules allow: a project in .NET, an assembly definition in Unity, a crate in Rust, a package in a language that has them.
+   A forbidden call then fails to compile.
+2. **A dependency test.**
+   Where the layers share one build unit, a test reads the imports and refuses every import that the call rules forbid, with a tool such as NetArchTest in .NET, ArchUnit on the JVM, dependency-cruiser in TypeScript or import-linter in Python.
+
+The check covers type imports too.
+A client that imports a type of a resource access, such as a DTO, depends on it as surely as a client that calls it.
+When two layers that must not call each other need the same type, move the type to the domain types that `tutan-dev:domain-implementation` builds, never into either layer.
+
+Make each refusal name the allowed route, not only the broken rule:
+
+```text
+Web Shop (src/clients/web) must not import Orders Access (src/access/orders), not even its types.
+Send the Place Order command, or read through the Sales query Find Order.
+```
+
+The check's exceptions are the lines under **Deviations** in `ARCHITECTURE.md`, each by name, and nothing else, so the two lists cannot drift apart.
+Before you rely on the check, add a forbidden import in a scratch change and see the check refuse it.
+In a codebase that already breaks a call rule in many places, fail only when a change adds a forbidden import, and remove the old ones one boundary at a time.
+
+A constraint that holds for a kind of file, not for a layer, can live in the file name the same way, with a check that reads the name: `*.hot.ts` for code that runs every tick and must not allocate.
+
 ## Prove the Split
 
 Run both tests before you write code, and again when a volatility or a core workflow changes.
@@ -170,6 +201,7 @@ A liquid program adds the sections of `tutan-dev:liquid-software` to the same fi
 - Show the user the volatilities and the components before you write code.
   They are the contract that every workflow, client and adapter depends on.
 - Give a boundary an ADR when it meets the bar of `tutan-dev:domain-discovery`: hard to reverse, surprising without context, and a real trade-off.
+- Name the check that holds the call rules under **Enforcement**, and list each rule that no check holds yet.
 
 ## In an Existing Codebase
 

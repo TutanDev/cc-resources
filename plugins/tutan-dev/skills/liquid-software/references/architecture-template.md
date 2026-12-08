@@ -158,6 +158,10 @@ Program commands and queries:
 - <A call rule the code breaks on purpose, with its reason, and its ADR when it has one.>
 - <L11, a long-lived process: deferred until a second client needs it, because nothing outlives the window yet.>
 
+## Enforcement
+
+<As `tutan-dev:system-decomposition` writes it.>
+
 ## Acceptance
 
 1. **Agent test:** <the exact shell steps an agent runs for this program's main task>.

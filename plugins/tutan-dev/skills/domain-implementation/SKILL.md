@@ -88,7 +88,7 @@ Add a type only when it removes an illegal state or encodes a fact the code reli
 - `create` returns a `Result`, and it is the only way to build the value.
 - A constraint comes from the docs or from the user.
   Never invent a length, a range or a pattern because it is usual: an invented limit refuses real data that the domain accepts.
-- Normalize before you check only when the domain says so, such as trimming spaces from a code, and say why in a comment.
+- Normalize before you check only when the domain says so, such as trimming spaces from a code, and cite the rule that says so in a comment.
 - Only the module that owns the type builds it.
   Every cast and every type guard to the type stays inside that module.
 
@@ -240,6 +240,13 @@ In a language with no compile-time check at all, check when the module loads, or
 
 - One test per rule ID, which triggers the rule and expects its error case.
 - Each `create` at its limits: the minimum, the maximum, one step outside each, blank, and the default value where the language has one.
+- Property-based tests, for the cases that example tests reach only by luck, with the project's library for them or a new one, such as FsCheck in .NET, fast-check in TypeScript or Hypothesis in Python:
+  - `create` accepts exactly the raw inputs that keep its rule, and a type with a text form survives the round trip: `create(format(x))` returns `x`.
+  - Each invariant that the docs state for a decision holds for generated domain values, such as a total that never goes below zero.
+
+  Generate raw input, including values outside the rule, to test `create`, and generate domain values through `create` to test a decision.
+  A property comes from the docs, like a constraint: never invent one.
+  Keep each failing input that the library shrinks to as an example test.
 - Decisions as pure functions, with values and no stubs.
   Workflows with stub functions for their dependencies, and no mocking library.
 - No test for what the compiler refuses.

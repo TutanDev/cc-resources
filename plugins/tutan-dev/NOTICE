@@ -49,6 +49,13 @@ copies of the same files in an earlier tutan plugin of this repository.
 - The feature map contract in references/verify-skill.md and the shape of
   references/feature-map-example/ adapt
   pstack/skills/create-verification-skill/references/feature-map-example/.
+- In references/verify-skill.md, the proof for each kind of change and the
+  rules for a helper's errors and --help adapt
+  pstack/docs/guide/06-verify-and-ship.md, and in
+  skills/maintain-verification-skill/SKILL.md, the rule to suspect the
+  observation before the product adapts
+  pstack/skills/principle-prove-it-works/SKILL.md, both at
+  https://github.com/cursor/plugins/tree/faa9c56d0f/pstack.
 
 New here: the drive recipes, the Atlas example and the Claude Code specifics
 of the verification skills, and their links to the other tutan-dev skills: a

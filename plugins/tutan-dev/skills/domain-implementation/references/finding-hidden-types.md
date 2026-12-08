@@ -35,7 +35,7 @@ The signals adapt the method of making things first-class from Christian Johanse
 | A word the team uses in tickets, pull requests or commit messages that names no type | A missing type, and a question for the glossary | "the trip", with no `Trip` anywhere |
 | A generic write such as `UpdateRestaurant` called from forms that each change one thing | One command per intent | `RenameRestaurant`, `RelocateRestaurant` |
 
-A comment that explains why, or quotes the requirement a type enforces, is fine.
+A comment that points to the rule ID, the question or the ADR behind the code is fine.
 The signal is a comment that states a rule nothing checks.
 
 A session whose only record of the design is new READMEs and doc comments is the same signal at a larger scale: the knowledge went where nothing checks it.

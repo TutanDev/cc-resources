@@ -67,7 +67,7 @@ It reads the project's recent commits, reverts and review comments, and what you
 It never reads another project's transcripts.
 It proposes the classes it found, with their evidence and the level it would fix each at, and changes nothing until you pick.
 A check whose error names the fix is a compiler analyzer or a lint rule, a dependency test for a call that the project's architecture does not allow, a hook in the project's settings, or a CI script.
-Each check it adds must refuse a real past mistake before it counts as done.
+Each check it adds must refuse a real past mistake and accept correct code before it counts as done.
 
 `correct` skips the two mistakes that the [hooks](#hooks) already refuse.
 It keeps every hook it adds in the project's own `.claude/settings.json` and `.claude/hooks/`.
@@ -113,7 +113,7 @@ On Claude Code 2.1.337, a live session refused an em dash in a Bash command.
 |---|---|
 | `domain-discovery` | Documents a domain with the user in `GLOSSARY.md`, `WORKFLOWS.md`, `QUESTIONS.md` and ADRs, and challenges vague terms as the conversation goes |
 | `domain-implementation` | Turns those docs into constrained types, unions, outcome unions and pure workflows in any typed language, and lists where each language's compiler stops checking |
-| `system-decomposition` | Splits a system by what will change, with evidence for each volatility, places every component in a layer, keeps the calls flowing down, and records the map in `ARCHITECTURE.md` |
+| `system-decomposition` | Splits a system by what will change, with evidence for each volatility, places every component in a layer, keeps the calls flowing down with a check that refuses a forbidden call, and records the map in `ARCHITECTURE.md` |
 | `client-implementation` | Builds clients that only send commands, read state, listen to events and render every outcome, so each one can be thrown away and rebuilt |
 | `resource-access` | Builds the adapters between the core and its resources: atomic business verbs, DTOs and stored versions behind the contract, and resource failures as domain cases |
 | `utilities` | Keeps cross-cutting infrastructure in a layer that any code may call, and domain code out of `Utils` and `Helpers` |

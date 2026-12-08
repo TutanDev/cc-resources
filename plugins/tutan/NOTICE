@@ -10,14 +10,18 @@ copies of the same files in an earlier tutan plugin of this repository.
   pstack/skills/technical-writing/SKILL.md.
 - skills/correct/SKILL.md adapts pstack/skills/correct/SKILL.md, and its
   rule against reading another project's transcripts comes from
-  pstack/skills/reflect/SKILL.md.
+  pstack/skills/reflect/SKILL.md. Its rules to give a written rule an
+  example of the mistake, and to delete an instruction once a check refuses
+  the mistake, adapt pstack/skills/principle-encode-lessons-in-structure/
+  SKILL.md at https://github.com/cursor/plugins/tree/faa9c56d0f/pstack.
 
 New here: rule 14 is left out of unslop, rule 13 follows the author's own
 rule on dashes, and rule 17 keeps the heading case a document set already
 uses. In correct, the levels name the author's own checks, the person picks
 the classes before anything changes, and the transcript reader in scripts/ is
 new, and so are the rules that keep each hook it adds in the project it
-fixes. The hooks in hooks/ are new.
+fixes, the proof that each check accepts correct code, and the narrow wrapper
+for an API that is easy to misuse. The hooks in hooks/ are new.
 
 MIT License
 
