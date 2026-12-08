@@ -1,7 +1,7 @@
 {
   "name": "tutan",
   "displayName": "Tutan",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "TutanDev's writing rules for every project. unslop cuts AI tells from prose and gives it a voice, technical-writing holds documentation, pull request descriptions and commit messages to one standard, and correct turns the mistakes agents keep repeating in one project into checks in that project. Two hooks hold rules in every project: no em dash in anything written, and unslop loaded before any Markdown write.",
   "types": "./types/index.d.ts",
   "author": {
